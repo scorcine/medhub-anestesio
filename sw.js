@@ -1,4 +1,4 @@
-const CACHE = "medhub-anestesio-v5";
+const CACHE = "medhub-anestesio-v6";
 const SHELL = [
   "/",
   "/index.html",

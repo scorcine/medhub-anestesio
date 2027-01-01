@@ -150,11 +150,12 @@ img, svg { max-width: 100%; display: block; }
   width: 2.7rem;
   height: 2.7rem;
   border-radius: 50%;
-  object-fit: cover;
-  object-position: center 22%;
+  object-fit: contain;
+  object-position: center;
   border: 1px solid rgba(45, 212, 191, 0.38);
   background: #0d1726;
   box-shadow: 0 0 0 3px rgba(15, 143, 139, 0.12);
+  padding: 0.12rem;
 }
 
 .brand-name {
@@ -809,8 +810,8 @@ html[data-theme="light"] .stage-top .hero-benefit {
 .landing-hero-visual {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 148px;
-  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 0.7rem;
   align-items: end;
   min-height: 0;
 }
@@ -944,18 +945,16 @@ html[data-theme="light"] .mock-step {
 .hero-avatar {
   position: relative;
   margin: 0;
-  width: 148px;
+  width: 168px;
   animation: anest-mascot-bob 4.6s ease-in-out infinite;
-  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.32));
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.38));
 }
 
 .hero-avatar img {
-  width: 148px;
-  height: 148px;
-  object-fit: cover;
-  object-position: center top;
-  border-radius: 1.2rem;
-  border: 1px solid rgba(45, 212, 191, 0.32);
+  width: 168px;
+  height: auto;
+  object-fit: contain;
+  background: transparent;
 }
 
 .hero-ecg {
@@ -1057,12 +1056,12 @@ html[data-theme="light"] .mock-step {
 .home-avatar {
   width: 88px;
   height: 88px;
-  object-fit: cover;
-  object-position: center 20%;
+  object-fit: contain;
   border-radius: 50%;
   border: 1px solid rgba(15, 143, 139, 0.28);
   background: #0d1726;
   box-shadow: 0 0 0 4px rgba(15, 143, 139, 0.1);
+  padding: 0.2rem;
 }
 
 .landing-body main,
@@ -1120,10 +1119,10 @@ html[data-theme="light"] .mock-step {
 
   .landing-hero { grid-template-columns: 1fr; }
   .landing-hero-visual {
-    grid-template-columns: minmax(0, 1fr) 112px;
+    grid-template-columns: minmax(0, 1fr) 120px;
   }
-  .hero-avatar { width: 112px; }
-  .hero-avatar img { width: 112px; height: 112px; }
+  .hero-avatar { width: 120px; }
+  .hero-avatar img { width: 120px; height: auto; }
 }
 
 @media (max-width: 560px) {
