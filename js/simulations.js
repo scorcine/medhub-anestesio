@@ -6,7 +6,7 @@ const AnestSimulations = (() => {
   const text = v => typeof v==="string" && !!v.trim();
   const areaOf = level => /^(me[123]|tea|tsa)$/i.test(level||"") ? level.toLowerCase() : null;
   const imgType = name => /\.png$/i.test(name)?"image/png":/\.jpe?g$/i.test(name)?"image/jpeg":/\.webp$/i.test(name)?"image/webp":null;
-  let exams = [], pictures = new Map(), urls = [];
+  let exams = [], pictures = new Map(), urls = [], lastOnline;
 
   function transact(mode, action) {
     return new Promise((resolve,reject)=>{
@@ -112,7 +112,6 @@ const AnestSimulations = (() => {
     urls=[];
   }
   function setBank(result) {
-    close();
     exams=result.exams;
     pictures=result.pictures;
     return {exams:exams.length,questions:result.questionCount};
@@ -126,8 +125,51 @@ const AnestSimulations = (() => {
     const file=await transact("readonly", store=>store.get("atual"));
     return file ? setBank(await parse(file)) : null;
   }
-  function open(exam) {
+  async function fetchAsset(name) {
+    const response=await fetch("/api/acervo",{
+      method:"POST",cache:"no-store",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({name})
+    });
+    if(response.status===404||response.status===401) return null;
+    if(!response.ok) throw Error("Não foi possível carregar o simulado online.");
+    return response;
+  }
+  async function catalog() {
+    const response=await fetchAsset("me1-simulados-v1.json");
+    if(!response) return [];
+    const data=await response.json(), ids=new Set();
+    if(data?.version!==1||!Array.isArray(data.exams)) throw Error("Catálogo de simulados inválido.");
+    for(const exam of data.exams) {
+      if(exam?.area!=="me1"||!text(exam.id)||ids.has(exam.id)||!text(exam.title)||!Number.isInteger(exam.year)||
+         !Number.isInteger(exam.questions)||exam.questions<1||!Number.isInteger(exam.gradable)||exam.gradable<0||
+         exam.gradable>exam.questions||!Array.isArray(exam.parts)||!exam.parts.length||
+         exam.parts.some(p=>typeof p?.name!=="string"||!/^me1-simulados-v1-\d{3}-\d{2}\.bin$/.test(p.name)||
+           !Number.isInteger(p.bytes)||p.bytes<1||p.bytes>4_000_000)||
+         exam.parts.reduce((n,p)=>n+p.bytes,0)>MAX_ZIP) throw Error("Simulado inválido no catálogo.");
+      ids.add(exam.id);
+    }
+    return data.exams.sort((a,b)=>b.year-a.year||a.title.localeCompare(b.title,"pt-BR",{numeric:true}));
+  }
+  async function loadExam(exam) {
+    if(!exam.parts) return {exam,pictures};
+    if(lastOnline?.exam.id===exam.id) return lastOnline;
+    const parts=await Promise.all(exam.parts.map(async part=>{
+      const response=await fetchAsset(part.name);
+      if(!response) throw Error("Parte do simulado indisponível.");
+      const blob=await response.blob();
+      if(blob.size!==part.bytes) throw Error("Simulado incompleto.");
+      return blob;
+    }));
+    const result=await parse(new Blob(parts,{type:"application/zip"}));
+    const data=result.exams[0];
+    if(result.exams.length!==1||data.id!==exam.id||result.questionCount!==exam.questions||
+       data.items.filter(q=>q.enabled).length!==exam.gradable) throw Error("O conteúdo não confere com o catálogo.");
+    lastOnline={exam:data,pictures:result.pictures};
+    return lastOnline;
+  }
+  function open(data) {
     close();
+    const {exam,pictures}=data;
     const image=ref=>{
       if(!ref||!pictures.has(ref.path)) return null;
       const url=URL.createObjectURL(pictures.get(ref.path));
@@ -136,5 +178,5 @@ const AnestSimulations = (() => {
     };
     return exam.items.map(q=>({...q,figures:q.stemFigures.map(image).filter(Boolean),choiceFigures:q.alternatives.map(image)}));
   }
-  return {importArchive,restore,list:()=>exams,open,close};
+  return {importArchive,restore,list:()=>exams,catalog,loadExam,open,close};
 })();
