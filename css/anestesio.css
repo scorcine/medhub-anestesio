@@ -589,9 +589,28 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   background: transparent;
 }
 .topic-row > .btn { flex-shrink: 0; }
-.me1-access { margin-bottom: 0.9rem; }
-.me1-access h3 { margin: 0; }
-.me1-access [hidden] { display: none; }
+.quiz-status { margin-bottom: 0.8rem; }
+.quiz-status [hidden],
+.quiz-tools[hidden],
+.quiz-modes[hidden] { display: none; }
+.quiz-tools,
+.quiz-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.quiz-tools { margin-bottom: 0.8rem; }
+.quiz-tools label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; }
+.quiz-tools select {
+  max-width: 100%;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
 
 .folder-grid {
   display: grid;

@@ -37,27 +37,43 @@ const AnestQuestions = (() => {
     const available = (bank.items || []).filter(item => matches(item, filters));
     const years = [...new Set(available.map(q=>q.examYear).filter(Boolean))].sort((a,b)=>b-a);
     const topics = [...new Map(available.filter(q=>q.topic).map(q=>[q.topic,q.theme||q.topic])).entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+    const showYear = years.length>0 && (years.length>1 || available.some(q=>!q.examYear));
+    const showPoint = topics.length>0 && (topics.length>1 || available.some(q=>!q.topic));
     if (selectedYear !== "all" && !years.map(String).includes(selectedYear)) selectedYear="all";
     if (selectedPoint !== "all" && !topics.some(([id])=>id===selectedPoint)) selectedPoint="all";
     let items, index=0;
     const progress=loadProgress(), openedReview=new Set();
     const countAnswered=()=>items.filter(q=>isGradable(q)&&progress[q.id]!=null).length;
     const controls = document.createElement("div");
-    controls.className="material-card";
-    controls.innerHTML='<label> Ano da prova <select data-year><option value="all">Todos</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("")+'</select></label> <label> Ponto <select data-point><option value="all">Todos</option>'+topics.map(([id,title])=>'<option value="'+esc(id)+'">'+esc(id.replace("ponto-","Ponto "))+' · '+esc(title)+'</option>').join("")+'</select></label> <label><input type="checkbox" data-review> Mostrar questões sinalizadas para revisão</label><p class="muted" data-count></p>';
+    controls.className="quiz-tools";
+    controls.innerHTML=(showYear?'<label>Ano da prova <select data-year><option value="all">Todos</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("")+'</select></label>':'')+
+      (showPoint?'<label>Ponto <select data-point><option value="all">Todos</option>'+topics.map(([id,title])=>'<option value="'+esc(id)+'">'+esc(id.replace("ponto-","Ponto "))+' · '+esc(title)+'</option>').join("")+'</select></label>':'')+
+      '<div class="quiz-modes" role="group" aria-label="Modo de estudo" hidden><button type="button" class="chip" data-mode="practice">Praticar</button><button type="button" class="chip" data-mode="review">Revisar sem pontuar</button></div>';
     const view=document.createElement("div");
     root.replaceChildren(controls,view);
-    controls.querySelector("[data-year]").value=selectedYear;
-    controls.querySelector("[data-point]").value=selectedPoint;
-    controls.querySelector("[data-review]").checked=review;
+    const yearSelect=controls.querySelector("[data-year]"), pointSelect=controls.querySelector("[data-point]");
+    const modes=controls.querySelector(".quiz-modes");
+    const practice=modes.querySelector('[data-mode="practice"]'), revise=modes.querySelector('[data-mode="review"]');
+    if(yearSelect) yearSelect.value=selectedYear;
+    if(pointSelect) pointSelect.value=selectedPoint;
     function filter() {
-      items=available.filter(q=>(selectedYear==="all"||String(q.examYear)===selectedYear) && (selectedPoint==="all"||q.topic===selectedPoint) && (review||isGradable(q)));
+      const scoped=available.filter(q=>(selectedYear==="all"||String(q.examYear)===selectedYear) && (selectedPoint==="all"||q.topic===selectedPoint));
+      const practiceItems=scoped.filter(isGradable), reviewItems=scoped.filter(q=>!isGradable(q));
+      if(!reviewItems.length) review=false;
+      else if(!practiceItems.length) review=true;
+      modes.hidden=!(practiceItems.length&&reviewItems.length);
+      controls.hidden=!showYear&&!showPoint&&modes.hidden;
+      practice.textContent=`Praticar (${practiceItems.length})`;
+      revise.textContent=`Revisar sem pontuar (${reviewItems.length})`;
+      practice.setAttribute("aria-pressed",String(!review));
+      revise.setAttribute("aria-pressed",String(review));
+      items=review?reviewItems:practiceItems;
       index=0; draw();
     }
     function draw() {
-      controls.querySelector("[data-count]").textContent=items.length+" questões disponíveis · "+countAnswered()+" respondidas"+(!review?" · sinalizadas excluídas":"");
       if (!items.length) {
-        view.innerHTML='<div class="empty-state"><h3>Nenhuma questão neste filtro</h3><p class="muted">Importe um banco de questões ou altere os filtros.</p></div>';
+        view.innerHTML=available.length?'<div class="empty-state"><h3>Nenhuma questão neste filtro</h3><p class="muted">Selecione outro ponto ou ano para estudar.</p></div>':
+          '<div class="empty-state"><h3>Ainda não há questões publicadas nesta sala</h3></div>';
         return;
       }
       const item=items[index], flagged=!isGradable(item), answered=flagged?null:progress[item.id];
@@ -87,14 +103,16 @@ const AnestQuestions = (() => {
       view.querySelector("[data-prev]").onclick=()=>{if(index>0){index--;draw();}};
       view.querySelector("[data-next]").onclick=()=>{if(index<items.length-1){index++;draw();}};
     }
-    controls.querySelector("[data-year]").onchange=e=>{selectedYear=e.target.value;filter();};
-    controls.querySelector("[data-point]").onchange=e=>{selectedPoint=e.target.value;filter();};
-    controls.querySelector("[data-review]").onchange=e=>{review=e.target.checked;filter();};
+    if(yearSelect) yearSelect.onchange=e=>{selectedYear=e.target.value;filter();};
+    if(pointSelect) pointSelect.onchange=e=>{selectedPoint=e.target.value;filter();};
+    practice.onclick=()=>{if(review){review=false;filter();}};
+    revise.onclick=()=>{if(!review){review=true;filter();}};
     filter();
     return {total:items.length,answered:countAnswered()};
   }
   function selectPoint(point) {
     selectedPoint=point;
+    review=false;
     if(point!=="all") selectedYear="all";
   }
   return {mount,loadProgress,isGradable,selectPoint};
