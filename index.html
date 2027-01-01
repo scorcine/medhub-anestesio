@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,16 +7,14 @@
   <meta name="description" content="MedHub-Anestesio: banco de questões e materiais de estudo para residência em anestesiologia e provas de TEA e TSA.">
   <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0f8f8b">
+  <meta name="theme-color" content="#0b1220">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MedHub-Anestesio">
   <script>
     (function () {
       try {
         var t = localStorage.getItem("medhub-anestesio-theme");
-        if (t !== "dark" && t !== "light") {
-          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        }
+        if (t !== "dark" && t !== "light") t = "dark";
         document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     })();
@@ -24,13 +22,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css">
+  <link rel="stylesheet" href="css/anestesio.css?v=tech2">
 </head>
-<body>
+<body class="landing-body">
   <div class="page-bg" aria-hidden="true"></div>
+  <div class="tech-orbit" aria-hidden="true">
+    <div class="tech-orbit-ring"><span class="tech-orbit-dot"></span></div>
+  </div>
+  <div class="tech-scan" aria-hidden="true"></div>
 
-  <div class="stage-top">
-    <header class="wrap site-header">
+  <header class="landing-header">
+    <div class="wrap landing-header-inner">
       <a class="brand" href="index.html" aria-label="MedHub-Anestesio">
         <img class="brand-logo" src="/assets/logo.svg" alt="" width="48" height="48">
         <span class="brand-name">
@@ -38,11 +40,13 @@
           <span>R1 · R2 · R3 · TEA · TSA</span>
         </span>
       </a>
+      <nav class="landing-nav" aria-label="Seções">
+        <a href="#trilhas">Trilhas</a>
+        <a href="#app">O app</a>
+        <a href="#metodo">Método</a>
+        <a href="#conteudo">Conteúdo</a>
+      </nav>
       <div class="header-tools">
-        <a class="btn btn-ghost btn-compact" href="index.html" aria-current="page">Início</a>
-        <a class="btn btn-ghost btn-compact" href="#trilhas">Trilhas</a>
-        <a class="btn btn-ghost btn-compact" href="#metodo">Método</a>
-        <a class="btn btn-ghost btn-compact" href="#conteudo">Conteúdo</a>
         <a class="btn btn-primary btn-compact" href="app.html">Estudar</a>
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar tema" aria-pressed="false" title="Tema">
           <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -54,41 +58,68 @@
           </svg>
         </button>
       </div>
-    </header>
-
-    <section class="hero" aria-label="Apresentação">
-      <div class="hero-visual" aria-hidden="true">
-        <div class="hero-grid"></div>
-        <svg class="hero-wave" viewBox="0 0 1200 54" preserveAspectRatio="none">
-          <path d="M0 34 H80 L96 34 L108 12 L124 46 L140 34 H260 L276 34 L288 12 L304 46 L320 34 H440 L456 34 L468 12 L484 46 L500 34 H620 L636 34 L648 12 L664 46 L680 34 H800 L816 34 L828 12 L844 46 L860 34 H980 L996 34 L1008 12 L1024 46 L1040 34 H1200" fill="none" stroke="#2dd4bf" stroke-width="2.4"/>
-        </svg>
-      </div>
-      <div class="wrap hero-inner">
-        <div class="hero-mark">
-          <img class="hero-logo" src="/assets/logo.svg" alt="MedHub-Anestesio" width="220" height="220">
-        </div>
-        <div class="hero-copy">
-          <p class="hero-kicker">Residência em anestesiologia · TEA · TSA</p>
-          <h1>MedHub-Anestesio</h1>
-          <p class="hero-lead">Banco de questões e materiais para R1, R2 e R3 — com trilha própria para as provas de TEA e TSA.</p>
-          <p class="hero-sub">O mesmo padrão MedHub de estudo objetivo, agora com o ritmo da sala cirúrgica: vias aéreas, farmacologia, monitorização, bloqueios e medicina perioperatória.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="app.html">Abrir área de estudo</a>
-            <a class="btn btn-ghost" href="#trilhas">Ver trilhas</a>
-          </div>
-          <div class="monitor-strip" aria-hidden="true">
-            <div class="monitor-chip"><span>FC</span><strong>72</strong></div>
-            <div class="monitor-chip"><span>SpO₂</span><strong>99</strong></div>
-            <div class="monitor-chip"><span>EtCO₂</span><strong>36</strong></div>
-            <div class="monitor-chip"><span>PA</span><strong>118/70</strong></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+    </div>
+  </header>
 
   <main>
-    <section class="wrap section" id="porque">
+    <section class="landing-hero wrap" aria-label="Apresentação">
+      <div class="landing-hero-copy reveal">
+        <p class="hero-badge">Residência em anestesiologia · TEA · TSA</p>
+        <h1>Estudo de anestesiologia no ritmo da sala. Banco, trilhas e título no mesmo app.</h1>
+        <p class="hero-lead">Banco de questões e materiais para R1, R2 e R3 — com trilha própria para as provas de TEA e TSA.</p>
+        <p class="hero-benefit">Monitorização · vias aéreas · farmacologia · decisão perioperatória</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="app.html">Abrir área de estudo</a>
+          <a class="btn btn-ghost" href="#app">Ver o app em ação</a>
+        </div>
+        <ul class="landing-stats" aria-label="Trilhas do MedHub-Anestesio">
+          <li><strong>R1</strong><span>base da anestesia</span></li>
+          <li><strong>R2</strong><span>anestesias especiais</span></li>
+          <li><strong>R3</strong><span>perioperatório</span></li>
+          <li><strong>TEA/TSA</strong><span>provas de título</span></li>
+        </ul>
+      </div>
+
+      <div class="landing-hero-visual reveal">
+        <div class="app-mock" aria-hidden="true">
+          <div class="app-mock-titlebar">
+            <span></span><span></span><span></span>
+            MedHub-Anestesio
+            <em>ao vivo</em>
+          </div>
+          <div class="app-mock-body">
+            <div class="app-mock-sidebar">
+              <span class="on" data-mock-nav>Hoje</span>
+              <span data-mock-nav>Questões</span>
+              <span data-mock-nav>Materiais</span>
+              <span data-mock-nav>Trilhas</span>
+            </div>
+            <div class="app-mock-panel">
+              <p class="mock-h" id="mock-title">Painel de hoje · R1</p>
+              <div class="mock-step" id="mock-step-1">Vias aéreas · avaliação e dispositivos</div>
+              <div class="mock-step" id="mock-step-2">Farmacologia · hipnóticos e BNM</div>
+              <div class="mock-step" id="mock-step-3">Monitorização · capnografia e SpO₂</div>
+              <div class="mock-vitals">
+                <span>FC <b data-vital="fc">72</b></span>
+                <span>SpO₂ <b data-vital="spo2">99</b></span>
+                <span>EtCO₂ <b data-vital="etco2">36</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figure class="hero-mascot">
+          <img src="/assets/mascote.png" alt="Mascote MedHub" width="168" height="168">
+        </figure>
+      </div>
+
+      <div class="hero-ecg" aria-hidden="true">
+        <svg class="hero-ecg-svg" viewBox="0 0 1200 54" preserveAspectRatio="none">
+          <path class="hero-ecg-path" d="M0 34 H80 L96 34 L108 12 L124 46 L140 34 H260 L276 34 L288 12 L304 46 L320 34 H440 L456 34 L468 12 L484 46 L500 34 H620 L636 34 L648 12 L664 46 L680 34 H800 L816 34 L828 12 L844 46 L860 34 H980 L996 34 L1008 12 L1024 46 L1040 34 H1200"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="wrap section reveal" id="porque">
       <h2>Por que a anestesiologia pede um estudo próprio</h2>
       <p class="lead">A residência e as provas de título cobram fisiologia aplicada, farmacologia, vias aéreas e decisão no perioperatório. O MedHub-Anestesio organiza esse treino por ano e por prova.</p>
       <ul class="feature-list">
@@ -107,39 +138,41 @@
       </ul>
     </section>
 
-    <section class="wrap section" id="trilhas">
+    <section class="wrap section reveal" id="app">
+      <p class="section-eyebrow">O app em ação</p>
+      <h2>A área de estudo, no padrão MedHub</h2>
+      <p class="lead">Filtros por ano e por prova, painel do dia e banco pronto para receber as questões. O mascote MedHub acompanha o estudo.</p>
+      <div class="preview-grid">
+        <article class="preview-card">
+          <strong>Painel de hoje</strong>
+          <span>Escolha R1, R2, R3, TEA ou TSA e veja só a trilha da sessão.</span>
+        </article>
+        <article class="preview-card">
+          <strong>Banco de questões</strong>
+          <span>Quando o conteúdo chegar, cada questão abre com alternativas, correção e comentário.</span>
+        </article>
+        <article class="preview-card">
+          <strong>Materiais</strong>
+          <span>Resumos e fichas ficam ao lado do banco, na mesma divisão da residência.</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section reveal" id="trilhas">
       <p class="section-eyebrow">Organização do estudo</p>
       <h2>Trilhas da residência e das provas de título</h2>
       <p class="lead">Cada trilha tem temas próprios. Quando o banco for preenchido, as questões e os materiais seguem essa mesma divisão.</p>
       <ul class="track-grid">
-        <li class="track-card">
-          <strong>R1</strong>
-          <span>Pré-anestésico, vias aéreas, farmacologia, anestesia geral, monitorização e bloqueios do neuroeixo.</span>
-        </li>
-        <li class="track-card">
-          <strong>R2</strong>
-          <span>Obstetrícia, pediatria, neuroanestesia, cardiovascular, tórax, trauma e anestesia regional.</span>
-        </li>
-        <li class="track-card">
-          <strong>R3</strong>
-          <span>UTI, dor, pacientes especiais, ambulatório, ética e gestão do centro cirúrgico.</span>
-        </li>
-        <li class="track-card">
-          <strong>TEA</strong>
-          <span>Preparação para o Título de Especialista em Anestesiologia, no formato da prova.</span>
-        </li>
-        <li class="track-card">
-          <strong>TSA</strong>
-          <span>Aprofundamento para o Título Superior: temas avançados, evidência e diretrizes.</span>
-        </li>
-        <li class="track-card">
-          <strong>Sala e monitor</strong>
-          <span>A identidade visual segue o MedHub, com sinais de anestesiologia: capnografia, oximetria e via aérea.</span>
-        </li>
+        <li class="track-card"><strong>R1</strong><span>Pré-anestésico, vias aéreas, farmacologia, anestesia geral, monitorização e bloqueios do neuroeixo.</span></li>
+        <li class="track-card"><strong>R2</strong><span>Obstetrícia, pediatria, neuroanestesia, cardiovascular, tórax, trauma e anestesia regional.</span></li>
+        <li class="track-card"><strong>R3</strong><span>UTI, dor, pacientes especiais, ambulatório, ética e gestão do centro cirúrgico.</span></li>
+        <li class="track-card"><strong>TEA</strong><span>Preparação para o Título de Especialista em Anestesiologia, no formato da prova.</span></li>
+        <li class="track-card"><strong>TSA</strong><span>Aprofundamento para o Título Superior: temas avançados, evidência e diretrizes.</span></li>
+        <li class="track-card"><strong>Sala e monitor</strong><span>A identidade visual segue o MedHub, com sinais de anestesiologia: capnografia, oximetria e via aérea.</span></li>
       </ul>
     </section>
 
-    <section class="wrap section" id="metodo">
+    <section class="wrap section reveal" id="metodo">
       <p class="section-eyebrow">Método MedHub</p>
       <h2>Estudo objetivo, no ritmo da residência</h2>
       <p class="lead">A proposta é a mesma dos outros apps de estudo MedHub: sessões curtas, filtro claro e progresso salvo no dispositivo.</p>
@@ -159,7 +192,7 @@
       </ul>
     </section>
 
-    <section class="wrap section" id="conteudo">
+    <section class="wrap section reveal" id="conteudo">
       <p class="section-eyebrow">Próxima etapa</p>
       <h2>Conteúdo em preparação</h2>
       <p class="lead">O site já está publicado. O banco de questões e os materiais serão incluídos quando os arquivos forem enviados. Até lá, a área de estudo mostra as trilhas e o espaço reservado para cada tipo de conteúdo.</p>
@@ -173,7 +206,30 @@
     <p>MedHub-Anestesio — estudo para residência em anestesiologia, TEA e TSA. Produto clínico: <a href="https://www.medhub.ia.br">medhub.ia.br</a> · Estudo R1: <a href="https://www.medhubr1.com.br">medhubr1.com.br</a></p>
   </footer>
 
+  <button type="button" class="mascot-dock" id="mascot-dock" aria-label="Abrir mascote MedHub">
+    <img src="/assets/mascote.png" alt="" width="72" height="72">
+  </button>
+
+  <div class="mascot-modal" id="mascot-modal" hidden>
+    <div class="mascot-modal-backdrop" data-mascot-close></div>
+    <div class="mascot-modal-panel" role="dialog" aria-modal="true" aria-labelledby="mascot-modal-title">
+      <div class="mascot-modal-head">
+        <h2 id="mascot-modal-title">Olá! Eu sou o mascote MedHub</h2>
+        <button type="button" class="btn btn-ghost btn-compact" data-mascot-close aria-label="Fechar">✕</button>
+      </div>
+      <video class="mascot-video" id="mascot-video" playsinline muted loop poster="/assets/mascote.png">
+        <source src="/assets/mascote-welcome.mp4" type="video/mp4">
+      </video>
+      <p>Bem-vindo ao MedHub-Anestesio. Aqui o estudo de R1, R2, R3, TEA e TSA fica no mesmo fluxo: trilhas, questões e materiais.</p>
+      <div class="section-cta">
+        <a class="btn btn-primary" href="app.html">Começar a estudar</a>
+        <button type="button" class="btn btn-ghost" data-mascot-close>Continuar no site</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/theme.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
