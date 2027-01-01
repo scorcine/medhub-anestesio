@@ -46,7 +46,7 @@ const AnestPrivate = (() => {
       p+=46+n+x+c;
       if(name.endsWith("/")||name.includes("__MACOSX/")) continue;
       if((flags&1)||size>250*1024*1024||start+30>file.size) throw Error("Arquivo protegido ou maior que 250 MB: "+name);
-      result.push({name,async blob(){
+      result.push({name,size,async blob(){
         const header=new DataView(await file.slice(start,start+30).arrayBuffer());
         if(header.getUint32(0,true)!==0x04034b50) throw Error("Entrada ZIP inválida");
         const from=start+30+header.getUint16(26,true)+header.getUint16(28,true);
@@ -67,13 +67,13 @@ const AnestPrivate = (() => {
     const match=name.match(areaRE)|| fallback.match(areaRE);
     return match ? match[1].toLowerCase().replace("me","r") : "all";
   }
-  function metadata(name,archive,blob){
+  function metadata(name,archive,blob,handle=null,entry=null){
     const label=name.split("/").pop(), area=areaOf(name,archive);
     const pointMatch=name.match(/\b(?:P(?:ONTO)?[\s_-]*)(\d{1,2})\b/i);
     const p=pointMatch?Number(pointMatch[1]):null;
     const topic=area==="tea" ? (p ? (p<=19?"tea-me1":p<=36?"tea-me2":"tea-me3") : null) : area==="tsa" ? "tsa-avancado" : p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null;
     const kind=/\.pdf$/i.test(name)?"PDF":"Planilha";
-    return {id:"arquivo:"+area+":"+label+":"+blob.size,title:label,year:["r1","r2","r3"].includes(area)?area:"all",exam:["tea","tsa"].includes(area)?area:area==="all"?"ambos":"residencia",topic,kind,summary:(p?"Ponto "+p+" · ":"")+archive,blob:blob.slice(0,blob.size,kind==="PDF"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")};
+    return {id:"arquivo:"+area+":"+label+":"+blob.size,title:label,year:["r1","r2","r3"].includes(area)?area:"all",exam:["tea","tsa"].includes(area)?area:area==="all"?"ambos":"residencia",topic,kind,summary:(p?"Ponto "+p+" · ":"")+archive,...(handle?{handle,entry}:{blob:blob.slice(0,blob.size,kind==="PDF"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")})};
   }
   function convertQuestions(data){
     if(!Array.isArray(data.questoes)) throw Error("JSON não reconhecido: falta a lista questoes");
@@ -123,9 +123,49 @@ const AnestPrivate = (() => {
           await write({materials:[metadata(e.name,file.name,b)]}); materials++;
         }
         if(!qs.length&&!documents.length) errors.push(file.name+": nenhum PDF, planilha ou banco reconhecido.");
-      }catch(e){errors.push(file.name+": "+e.message);}
+      }catch(e){errors.push(file.name+": "+(e.message||e.name||"armazenamento indisponível")+". Use Vincular arquivos grandes se o espaço for insuficiente.");}
     }
     return {questions,materials,images,errors};
+  }
+  // Para acervos grandes: só indexa nomes e permissões, lê cada PDF do ZIP quando aberto.
+  async function linkFiles(report){
+    const handles=await window.showOpenFilePicker({multiple:true,types:[{description:"Acervo de estudo",accept:{"application/zip":[".zip"],"application/pdf":[".pdf"],"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/json":[".json"]}}]});
+    let questions=0,images=0,materials=0,errors=[];
+    for(const handle of handles){
+      try{
+        const file=await handle.getFile();
+        report("Indexando "+file.name+"…");
+        const isZip=/\.zip$/i.test(file.name);
+        const es=isZip?await entries(file):[{name:file.name,size:file.size}];
+        if(es.some(e=>/(?:^|\/)(?:ME[123]|TEA|TSA)\.json$/i.test(e.name))||/\.json$/i.test(file.name)){
+          const result=await importFiles([file],report);
+          questions+=result.questions;images+=result.images;materials+=result.materials;errors.push(...result.errors);
+          continue;
+        }
+        const docs=es.filter(e=>/\.(pdf|xlsx)$/i.test(e.name));
+        if(!docs.length){errors.push(file.name+": nenhum PDF ou planilha reconhecido.");continue;}
+        const rows=docs.map(e=>metadata(e.name,file.name,{size:e.size},handle,isZip?e.name:null));
+        await write({materials:rows});materials+=rows.length;
+      }catch(e){errors.push(handle.name+": "+(e.message||e.name||"falha de indexação"));}
+    }
+    return {questions,images,materials,errors};
+  }
+  async function openDocument(item){
+    if(item.blob)return item.blob;
+    if(!item.handle)throw Error("Arquivo indisponível");
+    const handle=item.handle;
+    if(await handle.queryPermission({mode:"read"})!=="granted"){
+      if(await handle.requestPermission({mode:"read"})!=="granted")throw Error("Autorize a leitura do arquivo vinculado.");
+    }
+    const file=await handle.getFile();
+    let blob=file;
+    if(item.entry){
+      const entry=(await entries(file)).find(e=>e.name===item.entry);
+      if(!entry)throw Error("O PDF não está mais no ZIP selecionado. Vincule o arquivo novamente.");
+      blob=await entry.blob();
+    }
+    if(item.kind==="PDF"&&!(await blob.slice(0,5).text()).startsWith("%PDF-"))throw Error("PDF inválido ou alterado");
+    return blob.slice(0,blob.size,item.kind==="PDF"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
   let imageUrls=[];
   async function load(){
@@ -139,9 +179,20 @@ const AnestPrivate = (() => {
     const panel=document.querySelector('[data-panel-view="questoes"]');
     const card=document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted">Importe os ZIPs, PDFs, planilhas e bancos de questões. Os arquivos ficam neste navegador; não são enviados ao servidor.</p><input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button><p class="muted" role="status" id="anest-private-status">Selecione um ou vários arquivos.</p>';
+    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted">Importe os ZIPs, PDFs, planilhas e bancos de questões. Os arquivos ficam neste navegador ou vinculados ao seu computador; não são enviados ao servidor.</p><input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button> <button type="button" class="btn btn-ghost" id="anest-private-link">Vincular arquivos grandes</button><p class="muted">Para vários ZIPs grandes, vincule os originais sem copiar os PDFs. Mantenha-os na pasta do computador.</p><p class="muted" role="status" id="anest-private-status">Selecione um ou vários arquivos.</p>';
     panel.insertBefore(card,document.getElementById("questions-root"));
     const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]");
+    const linkBtn=card.querySelector("#anest-private-link");
+    if(!("showOpenFilePicker" in window)) linkBtn.hidden=true;
+    const summarize=result=>result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos processados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Concluído.");
+    linkBtn.onclick=async()=>{
+      btn.disabled=true;linkBtn.disabled=true;
+      try{
+        const result=await linkFiles(t=>status.textContent=t);
+        await onRefresh(); status.textContent=summarize(result);
+      }catch(e){status.textContent=e.name==="AbortError"?"Seleção cancelada.":"Não foi possível vincular: "+(e.message||e.name);}
+      finally{btn.disabled=false;linkBtn.disabled=false;}
+    };
     btn.onclick=()=>input.click();
     input.onchange=async()=>{
       const files=[...input.files];if(!files.length)return;
@@ -150,15 +201,15 @@ const AnestPrivate = (() => {
         const result=await importFiles(files,t=>{status.textContent=t;});
         await onRefresh();
         status.textContent=result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos importados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Importação concluída.");
-      }catch(e){status.textContent="Falha: "+e.message;}
+      }catch(e){status.textContent="Falha: "+(e.message||e.name||"armazenamento indisponível");}
       finally{btn.disabled=false;input.value="";}
     };
     const materialsPanel=document.querySelector('[data-panel-view="materiais"]'),link=document.createElement("button");
     link.className="btn btn-primary";link.style.marginBottom="16px";link.textContent="Importar arquivos de estudo";
-    link.onclick=()=>{anestSetPanel("questoes");input.click();};
+    link.onclick=()=>{anestSetPanel("questoes");};
     materialsPanel.insertBefore(link,document.getElementById("materials-root"));
   }
-  return {install,load,importFiles,entries,convertQuestions};
+  return {install,load,importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
 const ANEST_FILTER_KEY = "medhub-anestesio-filters-v1";
 
