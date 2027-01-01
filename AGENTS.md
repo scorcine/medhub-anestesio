@@ -13,7 +13,7 @@ Você é o agente deste repositório: **MedHub-Anestesio**, app de banco de ques
 | Path | Função |
 |------|--------|
 | `index.html` | Landing |
-| `app.html` | Área de estudo (Hoje / Questões / Materiais / Trilhas) |
+| `app.html` | Área de estudo (Hoje / Questões / Materiais / Eixos) |
 | `css/anestesio.css` | Design system MedHub + identidade de anestesiologia |
 | `js/app.js` | Shell: abas, filtros e progresso |
 | `js/questions.js` | Banco de questões |

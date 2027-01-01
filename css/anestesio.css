@@ -394,6 +394,17 @@ html[data-theme="dark"] .theme-icon-moon { display: none; }
   font-family: var(--font-display);
 }
 
+.track-card em {
+  display: block;
+  margin-bottom: 0.28rem;
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .feature-list span, .topic-grid span, .track-card span, .card span {
   color: var(--ink-soft);
 }

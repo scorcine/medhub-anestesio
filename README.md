@@ -29,10 +29,10 @@ Abre em `http://localhost:4174`.
 | `js/app.js` | Shell da área de estudo |
 | `js/questions.js` | Banco de questões |
 | `js/materials.js` | Materiais |
-| `data/curriculum.json` | Trilhas R1, R2, R3, TEA e TSA |
+| `data/curriculum.json` | Eixos R1, R2, R3, TEA e TSA |
 | `data/questions.json` | Questões (vazio até o envio do conteúdo) |
 | `data/materials.json` | Materiais (vazio até o envio do conteúdo) |
 
 ## Conteúdo
 
-O banco e os materiais entram quando os arquivos forem enviados. A estrutura de filtros, trilhas e progresso local já está pronta.
+O banco e os materiais entram quando os arquivos forem enviados. A estrutura de filtros, eixos e progresso local já está pronta.

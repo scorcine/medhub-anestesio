@@ -15,7 +15,7 @@ const ANEST_MOCK_FRAMES = [
     nav: 2
   },
   {
-    title: "Trilha · TSA",
+    title: "Eixo · TSA",
     steps: ["Temas avançados · fisiologia", "Evidência · diretrizes perioperatórias", "Discussão · casos de alta complexidade"],
     nav: 3
   }

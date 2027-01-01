@@ -107,7 +107,8 @@ function anestRenderTracks() {
   const root = document.getElementById("tracks-grid");
   root.innerHTML = anestVisibleTracks().map((track) => `
     <article class="track-card">
-      <strong>${track.label} · ${track.title}</strong>
+      <em>Eixo ${track.label}</em>
+      <strong>${track.title}</strong>
       <span>${track.summary}</span>
     </article>
   `).join("");

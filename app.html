@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=or4">
+  <link rel="stylesheet" href="css/anestesio.css?v=or5">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -45,7 +45,7 @@
         <button type="button" class="tab" data-panel="hoje" aria-selected="true">Hoje</button>
         <button type="button" class="tab" data-panel="questoes" aria-selected="false">Questões</button>
         <button type="button" class="tab" data-panel="materiais" aria-selected="false">Materiais</button>
-        <button type="button" class="tab" data-panel="trilhas" aria-selected="false">Trilhas</button>
+        <button type="button" class="tab" data-panel="eixos" aria-selected="false">Eixos</button>
       </nav>
       <div class="header-tools">
         <a class="btn btn-ghost btn-compact" href="index.html">Início</a>
@@ -115,7 +115,7 @@
         <article class="stat"><span>Questões</span><strong id="stat-questions">0</strong></article>
         <article class="stat"><span>Materiais</span><strong id="stat-materials">0</strong></article>
         <article class="stat"><span>Respondidas</span><strong id="stat-answered">0</strong></article>
-        <article class="stat"><span>Trilhas</span><strong id="stat-tracks">5</strong></article>
+        <article class="stat"><span>Eixos</span><strong id="stat-tracks">5</strong></article>
       </div>
       <div class="topic-list" id="home-topics"></div>
     </section>
@@ -128,13 +128,13 @@
 
     <section data-panel-view="materiais" class="hidden">
       <h2>Materiais de estudo</h2>
-      <p class="lead">Resumos e fichas organizados pelas mesmas trilhas do banco.</p>
+      <p class="lead">Resumos e fichas organizados pelos mesmos eixos do banco.</p>
       <div id="materials-root"></div>
     </section>
 
-    <section data-panel-view="trilhas" class="hidden">
-      <h2>Trilhas</h2>
-      <p class="lead">R1, R2, R3, TEA e TSA — a divisão que o conteúdo vai seguir.</p>
+    <section data-panel-view="eixos" class="hidden">
+      <h2>Eixos</h2>
+      <p class="lead">R1, R2, R3, TEA e TSA — cada eixo reúne os temas daquele ano ou daquela prova.</p>
       <div class="track-grid" id="tracks-grid"></div>
     </section>
   </main>
