@@ -1,6 +1,7 @@
 const { createHash, timingSafeEqual } = require('node:crypto');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
+const { get } = require('@vercel/blob');
 const ACCESS_HASH = Buffer.from('3e9056c692c3fe5d8eb0ffa13c3b35750b60956a762ce5803ad8b22951d46107', 'hex');
 const HOST = 'https://k0gca0z1dzc3az8y.private.blob.vercel-storage.com/';
 const COOKIE = 'medhub_acervo';
@@ -26,17 +27,29 @@ module.exports = async function handler(req, res) {
   const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));
   if (!valid(cookie?.slice(COOKIE.length+1))) return res.status(401).json({error:'Acesso privado necessário'});
   const name=body.name;
-  if (typeof name!=='string'|| !/^(me1-bank\.zip|catalogo\.json|[a-f0-9]{24}\.(pdf|xlsx)|lote-[0-9]+\.zip)$/.test(name)) return res.status(400).json({error:'Arquivo inválido'});
+  const me1=typeof name==='string' && /^me1-(?:p(?:0[1-9]|1[0-9])\.pdf|catalogo\.json)$/.test(name);
+  if (!me1 && (typeof name!=='string'|| !/^(me1-bank\.zip|catalogo\.json|[a-f0-9]{24}\.(pdf|xlsx)|lote-[0-9]+\.zip)$/.test(name))) return res.status(400).json({error:'Arquivo inválido'});
   try {
-    const token=process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) return res.status(503).json({error:'Acervo não conectado'});
-    const r=await fetch(HOST+name,{headers:{Authorization:'Bearer '+token},redirect:'error'});
-    if (r.status===404) return res.status(404).json({error:'Arquivo não disponível'});
-    if (!r.ok || !r.body) return res.status(502).json({error:'Acervo temporariamente indisponível'});
+    let stream;
+    if (me1) {
+      const storeId=process.env.ME1_STORE_ID;
+      if (!storeId) return res.status(404).json({error:'Acervo ME1 não conectado'});
+      const blob=await get(name,{access:'private',storeId});
+      if (!blob) return res.status(404).json({error:'Arquivo não disponível'});
+      stream=blob.stream;
+    } else {
+      const token=process.env.BLOB_READ_WRITE_TOKEN;
+      if (!token) return res.status(503).json({error:'Acervo não conectado'});
+      const r=await fetch(HOST+name,{headers:{Authorization:'Bearer '+token},redirect:'error'});
+      if (r.status===404) return res.status(404).json({error:'Arquivo não disponível'});
+      if (!r.ok) return res.status(502).json({error:'Acervo temporariamente indisponível'});
+      stream=r.body;
+    }
+    if (!stream) return res.status(502).json({error:'Acervo temporariamente indisponível'});
     const types={zip:'application/zip',json:'application/json',pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
     res.setHeader('Content-Type',types[name.split('.').pop()]||'application/octet-stream');
     res.setHeader('Content-Disposition','attachment; filename="'+name+'"');
     res.status(200);
-    await pipeline(Readable.fromWeb(r.body),res);
+    await pipeline(Readable.fromWeb(stream),res);
   } catch (_) { if (!res.headersSent) res.status(502).json({error:'Falha ao acessar o acervo'}); else res.destroy(); }
 };

@@ -262,10 +262,12 @@ const AnestRemote = (() => {
     if(token) { history.replaceState(null,"",location.pathname+location.search); await login(token); }
   }
   async function get(name) {return (await request({name})).blob();}
-  async function load() {
-    if(bank)return bank;
-    await fromLink();
-    const zip=await get("me1-bank.zip");
+  async function optional(name) {
+    try { return await get(name); }
+    catch (err) { if(err.status!==404) throw err; return null; }
+  }
+  async function readQuestions(zip) {
+    if(!zip)return [];
     const es=await AnestPrivate.entries(zip);
     const main=es.find(e=>/(^|\/)ME1\.json$/.test(e.name));
     if(!main)throw Error("Banco ME1 não encontrado");
@@ -278,11 +280,38 @@ const AnestRemote = (() => {
       const url=URL.createObjectURL(b.slice(0,b.size,type));imageUrls.push(url);pics.set(e.name,url);
     }
     const pic=ref=>ref&&pics.has(ref.path)?{url:pics.get(ref.path),description:ref.description}:null;
-    const questions=qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
-    let catalog={materials:[],exams:[]};
-    try {catalog=await(await get("catalogo.json")).text().then(JSON.parse);}catch(e){if(e.status!==404)throw e;}
-    bank={questions,materials:catalog.materials||[],exams:catalog.exams||[]};
-    if(status)status.textContent=questions.length+" questões ME1 · "+bank.exams.length+" provas · "+bank.materials.length+" materiais disponíveis neste acervo.";
+    return qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
+  }
+  async function load() {
+    if(bank)return bank;
+    await fromLink();
+    const me1File=await optional("me1-catalogo.json");
+    const me1=me1File?JSON.parse(await me1File.text()):{};
+    let legacyUnavailable=false;
+    const legacy=async(name,read,fallback)=>{
+      try {
+        const file=await optional(name);
+        return file?await read(file):fallback;
+      } catch(err) {
+        if(!me1File||err.status===401) throw err;
+        legacyUnavailable=true;
+        return fallback;
+      }
+    };
+    const [catalog,questions]=await Promise.all([
+      legacy("catalogo.json",async file=>JSON.parse(await file.text()),{}),
+      legacy("me1-bank.zip",readQuestions,[])
+    ]);
+    bank={questions,materials:[...(catalog.materials||[]),...(me1.materials||[])],exams:catalog.exams||[]};
+    const pdfCount=bank.materials.filter(item=>item.questionPdf||(item.kind==="PDF"&&String(item.summary).includes("Questões por tema"))).length;
+    const details=[
+      questions.length?questions.length+" questões interativas":null,
+      pdfCount?pdfCount+" cadernos de questões em PDF":null,
+      bank.exams.length?bank.exams.length+" provas":null,
+      bank.materials.length>pdfCount?(bank.materials.length-pdfCount)+" materiais":null
+    ].filter(Boolean).join(" · ");
+    if(status)status.textContent=(details||"Nenhum arquivo disponível no acervo online.")+
+      (legacyUnavailable?" O acervo online anterior está indisponível.":"");
     return bank;
   }
   let lastZip=null,lastEntries=null;
