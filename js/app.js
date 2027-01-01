@@ -263,6 +263,11 @@ const AnestRemote = (() => {
     card.className="material-card";
     card.innerHTML='<h3>Meu acervo privado</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Acessar</button></form>';
     panel.insertBefore(card,window.document.getElementById("questions-root"));
+    const pdfSection=window.document.createElement("section");
+    pdfSection.id="anest-question-pdfs";
+    pdfSection.hidden=true;
+    pdfSection.innerHTML='<h2>Questões por tema (PDF)</h2><p class="muted">Abra o material original para estudar as questões da trilha. O formato interativo é disponibilizado somente após validação.</p><div id="anest-question-pdfs-root"></div>';
+    panel.append(pdfSection);
     status=card.querySelector("[role=status]");
     const form=card.querySelector("form");
     form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await login(form.querySelector("input").value.trim());form.reset();form.hidden=true;await refresh();}catch(err){status.textContent=err.message;form.hidden=false;}finally{button.disabled=false;}};
@@ -547,7 +552,17 @@ function anestRender() {
   anestRenderHome();
   anestRenderTracks();
   anestRenderExamFilters();
-  AnestQuestions.mount(document.getElementById("questions-root"), anestState.questions, anestFilters());
+  const f=anestFilters(), qRoot=document.getElementById("questions-root");
+  const qMatch=x=>(f.year==="all"||x.year===f.year)&&(f.exam==="all"||x.exam===f.exam||x.exam==="ambos")&&(f.topic==="all"||x.topic===f.topic);
+  const pdfs=(anestState.materials.items||[]).filter(x=>x.kind==="PDF"&&String(x.summary).includes("Questões por tema")&&qMatch(x));
+  const interactive=(anestState.questions.items||[]).some(qMatch);
+  AnestQuestions.mount(qRoot,anestState.questions,f);
+  qRoot.hidden=!interactive&&pdfs.length>0;
+  const pdfSection=document.getElementById("anest-question-pdfs");
+  if(pdfSection){
+    pdfSection.hidden=pdfs.length===0;
+    if(pdfs.length)AnestMaterials.mount(document.getElementById("anest-question-pdfs-root"),{items:pdfs},f,anestVisibleTopics().filter(t=>pdfs.some(p=>p.topic===t.id)),topic=>{anestState.topic=topic;anestRender();});
+  }
   AnestExams.mount(document.getElementById("exams-root"), anestState.exams, anestState.examArea);
   AnestMaterials.mount(
     document.getElementById("materials-root"),
