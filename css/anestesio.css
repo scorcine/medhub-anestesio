@@ -702,8 +702,8 @@ html[data-theme="light"] .landing-header .theme-toggle {
   z-index: 1;
   display: grid;
   grid-template-columns: 1.02fr 0.98fr;
-  gap: 1.15rem 1.8rem;
-  align-items: stretch;
+  gap: 1.15rem 1.6rem;
+  align-items: center;
   padding: 1.8rem 0 1.35rem;
 }
 
@@ -845,19 +845,18 @@ html[data-theme="light"] .stage-top .hero-benefit {
 .landing-hero-visual {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 156px;
-  gap: 0.7rem;
+  grid-template-columns: minmax(0, 1fr) 148px;
+  gap: 0.55rem;
   align-items: end;
   min-height: 0;
-  align-self: stretch;
-  align-items: end;
+  align-self: center;
 }
 
 .app-mock {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 280px;
+  height: auto;
+  min-height: 0;
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid rgba(148, 197, 214, 0.18);
@@ -912,13 +911,13 @@ html[data-theme="light"] .app-mock {
 
 .app-mock-body {
   display: flex;
-  flex: 1;
-  min-height: 228px;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 .app-mock-sidebar {
-  width: 34%;
-  padding: 0.6rem 0.45rem;
+  width: 30%;
+  padding: 0.65rem 0.45rem;
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
@@ -950,25 +949,27 @@ html[data-theme="light"] .app-mock-sidebar {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 0.7rem;
-}
-
-.app-mock-panel .mock-monitor {
-  margin-top: auto;
+  gap: 0.45rem;
+  padding: 0.7rem 0.7rem 0.65rem;
 }
 
 .mock-h {
-  margin: 0 0 0.5rem;
+  margin: 0;
   font-size: 0.8rem;
   font-weight: 700;
 }
 
+.mock-steps {
+  display: grid;
+  gap: 0.28rem;
+}
+
 .mock-step {
-  padding: 0.35rem 0.45rem;
-  margin-bottom: 0.3rem;
+  padding: 0.38rem 0.5rem;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
   font-size: 0.74rem;
+  line-height: 1.35;
   color: #d5e2f2;
 }
 
@@ -978,8 +979,8 @@ html[data-theme="light"] .mock-step {
 }
 
 .mock-monitor {
-  margin-top: 0.55rem;
-  padding: 0.28rem 0.3rem 0.15rem;
+  margin-top: 0.1rem;
+  padding: 0.32rem 0.35rem 0.2rem;
   border-radius: 0.45rem;
   background: #07111d;
   border: 1px solid rgba(52, 211, 153, 0.18);
@@ -988,14 +989,14 @@ html[data-theme="light"] .mock-step {
 .mock-monitor svg {
   display: block;
   width: 100%;
-  height: 22px;
+  height: 24px;
   fill: none;
 }
 
 .mock-vitals {
   display: flex;
   gap: 0.55rem;
-  margin-top: 0.55rem;
+  margin-top: 0;
   font-size: 0.72rem;
   color: #9eb0c6;
 }
@@ -1008,13 +1009,13 @@ html[data-theme="light"] .mock-step {
 .hero-avatar {
   position: relative;
   margin: 0;
-  width: 156px;
+  width: 148px;
   animation: anest-mascot-bob 4.6s ease-in-out infinite;
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.38));
 }
 
 .hero-avatar img {
-  width: 156px;
+  width: 148px;
   height: auto;
   object-fit: contain;
   background: transparent;
@@ -1324,7 +1325,7 @@ html[data-theme="light"] .app-body .anes-monitor {
   .landing-hero-visual { grid-template-columns: minmax(0, 1fr) 92px; }
   .hero-avatar { width: 92px; justify-self: end; }
   .hero-avatar img { width: 92px; }
-  .app-mock { min-height: 240px; height: auto; }
+  .app-mock { min-height: 0; height: auto; }
   .home-mascot-row { align-items: flex-start; }
   .anes-monitor { width: 100%; }
   .anes-monitor-row { grid-template-columns: 3.4rem minmax(0, 1fr); }
