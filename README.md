@@ -29,10 +29,11 @@ Abre em `http://localhost:4174`.
 | `js/app.js` | Shell da área de estudo |
 | `js/questions.js` | Banco de questões |
 | `js/materials.js` | Materiais |
-| `data/curriculum.json` | Áreas de estudo R1, R2, R3, TEA e TSA |
+| `data/curriculum.json` | Pontos do programa teórico: R1 1–19, R2 20–36, R3 37–54 |
 | `data/questions.json` | Questões (vazio até o envio do conteúdo) |
 | `data/materials.json` | Materiais (vazio até o envio do conteúdo) |
+| `materiais/` | Uma pastinha por ponto, pronta para receber os arquivos |
 
 ## Conteúdo
 
-O banco e os materiais entram quando os arquivos forem enviados. A estrutura de filtros, áreas de estudo e progresso local já está pronta.
+O banco e os materiais entram quando os arquivos forem enviados. Cada ponto já tem pastinha em `materiais/r1`, `materiais/r2` e `materiais/r3`.

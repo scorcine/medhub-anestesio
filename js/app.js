@@ -112,8 +112,20 @@ function anestSetArea(area, panel) {
     anestState.year = "all";
     anestState.exam = "all";
   }
+  anestState.topic = "all";
   anestSaveFilters();
   anestSetPanel(panel || "hoje");
+}
+
+function anestOpenFolder(topicId) {
+  anestState.topic = topicId || "all";
+  anestSetPanel("materiais");
+}
+
+function anestVisibleTopics() {
+  return anestVisibleTracks().flatMap((track) =>
+    (track.topics || []).map((topic) => ({ ...topic, track: track.label, year: track.id }))
+  );
 }
 
 function anestCastPortrait(id) {
@@ -131,7 +143,7 @@ function anestRenderChrome() {
   const area = anestCurrentArea();
   const titles = {
     entrada: ["Entrada", "Escolha a sala e entre no estudo"],
-    hoje: ["Painel de hoje", "Temas da sala escolhida"],
+    hoje: ["Painel de hoje", "Pontos da sala escolhida"],
     questoes: ["Questões", "Banco da sala escolhida"],
     materiais: ["Materiais", "Apoio da sala escolhida"],
     estudo: ["Estudo", "Áreas da residência e das provas"]
@@ -152,8 +164,8 @@ function anestRenderChrome() {
   if (homeLead) {
     const cast = ANEST_CAST[area];
     homeLead.textContent = cast
-      ? `${cast.joke} Os temas abaixo já estão filtrados para esta sala.`
-      : "O estudo segue o ritmo da sala: vias aéreas, monitorização e decisão perioperatória.";
+      ? `${cast.joke} Os pontos abaixo já estão nas pastinhas desta sala.`
+      : "O estudo segue o programa teórico: pontos 1 a 19 no R1, 20 a 36 no R2 e 37 a 54 no R3.";
   }
 }
 
@@ -210,23 +222,25 @@ function anestRenderHome() {
   document.getElementById("stat-questions").textContent = String(questions.length);
   document.getElementById("stat-materials").textContent = String(materials.length);
   document.getElementById("stat-answered").textContent = String(answered);
-  document.getElementById("stat-tracks").textContent = String(anestVisibleTracks().length);
+  const topics = anestVisibleTopics();
+  document.getElementById("stat-tracks").textContent = String(topics.length);
+  const statLabel = document.querySelector("#stat-tracks")?.previousElementSibling;
+  if (statLabel) statLabel.textContent = "Pontos";
 
   const list = document.getElementById("home-topics");
-  const tracks = anestVisibleTracks();
-  const topics = tracks.flatMap((track) =>
-    (track.topics || []).map((topic) => ({ ...topic, track: track.label }))
-  );
-
   list.innerHTML = topics.map((topic) => `
-    <article class="topic-item">
+    <button type="button" class="topic-item topic-folder" data-topic="${topic.id}">
       <div>
-        <strong>${topic.title}</strong>
-        <div class="muted">${topic.detail}</div>
+        <strong>${topic.point ? `Ponto ${topic.point} · ` : ""}${topic.title}</strong>
+        <div class="muted">${topic.detail || "Pastinha pronta para o material deste ponto."}</div>
       </div>
       <span class="badge">${topic.track}</span>
-    </article>
+    </button>
   `).join("");
+
+  list.querySelectorAll("[data-topic]").forEach((btn) => {
+    btn.addEventListener("click", () => anestOpenFolder(btn.getAttribute("data-topic")));
+  });
 }
 
 function anestRenderTracks() {
@@ -250,7 +264,13 @@ function anestRender() {
   anestRenderHome();
   anestRenderTracks();
   AnestQuestions.mount(document.getElementById("questions-root"), anestState.questions, anestFilters());
-  AnestMaterials.mount(document.getElementById("materials-root"), anestState.materials, anestFilters());
+  AnestMaterials.mount(
+    document.getElementById("materials-root"),
+    anestState.materials,
+    anestFilters(),
+    anestVisibleTopics(),
+    anestOpenFolder
+  );
 }
 
 async function anestBootApp() {

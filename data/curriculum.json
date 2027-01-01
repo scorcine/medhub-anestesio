@@ -1,65 +1,104 @@
 {
   "product": "MedHub-Anestesio",
+  "source": "Programa teórico SBA para médicos em especialização",
   "tracks": [
     {
       "id": "r1",
       "label": "R1",
       "title": "Primeiro ano",
-      "summary": "Base da anestesiologia: pré-anestésico, vias aéreas, farmacologia, anestesia geral, monitorização e bloqueios do neuroeixo.",
+      "summary": "Pontos 1 a 19 do programa teórico: ética, pré-anestésico, vias aéreas, fisiologia, farmacologia, bloqueios e recuperação.",
       "topics": [
-        { "id": "pre-anestesico", "title": "Avaliação pré-anestésica", "detail": "Jejum, risco, medicações e preparo do paciente." },
-        { "id": "vias-aereas", "title": "Vias aéreas", "detail": "Avaliação, dispositivos, via aérea difícil e algoritmos." },
-        { "id": "farmacologia", "title": "Farmacologia", "detail": "Hipnóticos, opioides, bloqueadores neuromusculares e anestésicos inalatórios." },
-        { "id": "anestesia-geral", "title": "Anestesia geral", "detail": "Indução, manutenção, despertar e ventilação." },
-        { "id": "monitorizacao", "title": "Monitorização", "detail": "Oximetria, capnografia, cardioscopia, pressão e bloqueio neuromuscular." },
-        { "id": "neuroeixo", "title": "Bloqueios do neuroeixo", "detail": "Raquianestesia, peridural e complicações imediatas." }
+        { "id": "ponto-01", "point": 1, "title": "Ética Médica e Bioética. Responsabilidade Profissional do Anestesiologista", "folder": "materiais/r1/ponto-01" },
+        { "id": "ponto-02", "point": 2, "title": "Organização da SBA, Cooperativismo e SUS", "folder": "materiais/r1/ponto-02" },
+        { "id": "ponto-03", "point": 3, "title": "Risco Profissional do Anestesiologista", "folder": "materiais/r1/ponto-03" },
+        { "id": "ponto-04", "point": 4, "title": "Avaliação e Preparo Pré-Anestésico", "folder": "materiais/r1/ponto-04" },
+        { "id": "ponto-05", "point": 5, "title": "Vias Aéreas", "folder": "materiais/r1/ponto-05" },
+        { "id": "ponto-06", "point": 6, "title": "Posicionamento", "folder": "materiais/r1/ponto-06" },
+        { "id": "ponto-07", "point": 7, "title": "Equipamentos", "folder": "materiais/r1/ponto-07" },
+        { "id": "ponto-08", "point": 8, "title": "Sistema Nervoso Central e Autônomo", "folder": "materiais/r1/ponto-08" },
+        { "id": "ponto-09", "point": 9, "title": "Fisiologia e Farmacologia do Sistema Cardiocirculatório", "folder": "materiais/r1/ponto-09" },
+        { "id": "ponto-10", "point": 10, "title": "Fisiologia e Farmacologia do Sistema Respiratório", "folder": "materiais/r1/ponto-10" },
+        { "id": "ponto-11", "point": 11, "title": "Farmacologia Geral", "folder": "materiais/r1/ponto-11" },
+        { "id": "ponto-12", "point": 12, "title": "Farmacologia dos Anestésicos Venosos", "folder": "materiais/r1/ponto-12" },
+        { "id": "ponto-13", "point": 13, "title": "Farmacologia dos Anestésicos Inalatórios", "folder": "materiais/r1/ponto-13" },
+        { "id": "ponto-14", "point": 14, "title": "Farmacologia dos Anestésicos Locais", "folder": "materiais/r1/ponto-14" },
+        { "id": "ponto-15", "point": 15, "title": "Transmissão e Bloqueio Neuromuscular", "folder": "materiais/r1/ponto-15" },
+        { "id": "ponto-16", "point": 16, "title": "Parada Cardíaca e Reanimação", "folder": "materiais/r1/ponto-16" },
+        { "id": "ponto-17", "point": 17, "title": "Bloqueios Subaracnóideo e Peridural", "folder": "materiais/r1/ponto-17" },
+        { "id": "ponto-18", "point": 18, "title": "Complicações da Anestesia", "folder": "materiais/r1/ponto-18" },
+        { "id": "ponto-19", "point": 19, "title": "Recuperação Pós-anestésica", "folder": "materiais/r1/ponto-19" }
       ]
     },
     {
       "id": "r2",
       "label": "R2",
       "title": "Segundo ano",
-      "summary": "Anestesias especiais: obstetrícia, pediatria, neurocirurgia, cardiovascular, tórax, trauma e bloqueios periféricos.",
+      "summary": "Pontos 20 a 36 do programa teórico: metodologia, monitorização, técnicas anestésicas, bloqueios periféricos e anestesias por especialidade.",
       "topics": [
-        { "id": "obstetricia", "title": "Obstetrícia", "detail": "Cesárea, analgesia de parto e emergências obstétricas." },
-        { "id": "pediatria", "title": "Pediatria", "detail": "Vias aéreas, jejum, doses e particularidades da criança." },
-        { "id": "neuro", "title": "Neuroanestesia", "detail": "PIC, TCE, posicionamento e proteção cerebral." },
-        { "id": "cardio-torax", "title": "Cardiovascular e tórax", "detail": "Cirurgia cardíaca, torácica e ventilação monopulmonar." },
-        { "id": "trauma", "title": "Trauma e emergência", "detail": "Via aérea no trauma, choque e sequência rápida." },
-        { "id": "regional", "title": "Anestesia regional", "detail": "Bloqueios periféricos, ultrassom e toxicidade de anestésico local." }
+        { "id": "ponto-20", "point": 20, "title": "Metodologia Científica", "folder": "materiais/r2/ponto-20" },
+        { "id": "ponto-21", "point": 21, "title": "Monitorização", "folder": "materiais/r2/ponto-21" },
+        { "id": "ponto-22", "point": 22, "title": "Sistemas de Administração de Anestesia Inalatória", "folder": "materiais/r2/ponto-22" },
+        { "id": "ponto-23", "point": 23, "title": "Anestesia Inalatória", "folder": "materiais/r2/ponto-23" },
+        { "id": "ponto-24", "point": 24, "title": "Anestesia Venosa", "folder": "materiais/r2/ponto-24" },
+        { "id": "ponto-25", "point": 25, "title": "Bloqueios Periféricos", "folder": "materiais/r2/ponto-25" },
+        { "id": "ponto-26", "point": 26, "title": "Equilíbrio Hidroeletrolítico e Acidobásico", "folder": "materiais/r2/ponto-26" },
+        { "id": "ponto-27", "point": 27, "title": "Reposição Volêmica e Transfusão", "folder": "materiais/r2/ponto-27" },
+        { "id": "ponto-28", "point": 28, "title": "Hemostasia e Anticoagulação", "folder": "materiais/r2/ponto-28" },
+        { "id": "ponto-29", "point": 29, "title": "Fisiologia e Farmacologia do Sistema Urinário", "folder": "materiais/r2/ponto-29" },
+        { "id": "ponto-30", "point": 30, "title": "Anestesia em Urologia", "folder": "materiais/r2/ponto-30" },
+        { "id": "ponto-31", "point": 31, "title": "Anestesia em Obstetrícia", "folder": "materiais/r2/ponto-31" },
+        { "id": "ponto-32", "point": 32, "title": "Anestesia em Ortopedia", "folder": "materiais/r2/ponto-32" },
+        { "id": "ponto-33", "point": 33, "title": "Anestesia para Cirurgia Abdominal", "folder": "materiais/r2/ponto-33" },
+        { "id": "ponto-34", "point": 34, "title": "Anestesia para Otorrinolaringologia", "folder": "materiais/r2/ponto-34" },
+        { "id": "ponto-35", "point": 35, "title": "Anestesia para Oftalmologia", "folder": "materiais/r2/ponto-35" },
+        { "id": "ponto-36", "point": 36, "title": "Anestesia Ambulatorial", "folder": "materiais/r2/ponto-36" }
       ]
     },
     {
       "id": "r3",
       "label": "R3",
       "title": "Terceiro ano",
-      "summary": "Medicina perioperatória, UTI, dor, pacientes especiais, ambulatório, ética e gestão.",
+      "summary": "Pontos 37 a 54 do programa teórico: especialidades de alta complexidade, dor, suporte ventilatório, qualidade e gestão.",
       "topics": [
-        { "id": "uti", "title": "UTI e perioperatório", "detail": "Pós-operatório crítico, ventilação e complicações graves." },
-        { "id": "dor", "title": "Dor", "detail": "Dor aguda, crônica e analgesia multimodal." },
-        { "id": "especiais", "title": "Pacientes especiais", "detail": "Idoso, obesidade, gestante de alto risco e transplante." },
-        { "id": "ambulatorial", "title": "Anestesia ambulatorial", "detail": "Alta segura, critérios e recuperação." },
-        { "id": "etica", "title": "Ética e gestão", "detail": "Segurança, consentimento, organização do centro cirúrgico e qualidade." }
+        { "id": "ponto-37", "point": 37, "title": "Anestesia e Sistema Endócrino", "folder": "materiais/r3/ponto-37" },
+        { "id": "ponto-38", "point": 38, "title": "Anestesia em Urgências e no Trauma", "folder": "materiais/r3/ponto-38" },
+        { "id": "ponto-39", "point": 39, "title": "Anestesia para Cirurgia Plástica", "folder": "materiais/r3/ponto-39" },
+        { "id": "ponto-40", "point": 40, "title": "Anestesia Bucomaxilofacial e para Odontologia", "folder": "materiais/r3/ponto-40" },
+        { "id": "ponto-41", "point": 41, "title": "Anestesia para Cirurgia Torácica", "folder": "materiais/r3/ponto-41" },
+        { "id": "ponto-42", "point": 42, "title": "Anestesia e Sistema Cardiovascular", "folder": "materiais/r3/ponto-42" },
+        { "id": "ponto-43", "point": 43, "title": "Anestesia para Neurocirurgia", "folder": "materiais/r3/ponto-43" },
+        { "id": "ponto-44", "point": 44, "title": "Hipotermia e Hipotensão Arterial Induzida", "folder": "materiais/r3/ponto-44" },
+        { "id": "ponto-45", "point": 45, "title": "Choque", "folder": "materiais/r3/ponto-45" },
+        { "id": "ponto-46", "point": 46, "title": "Anestesia em Geriatria", "folder": "materiais/r3/ponto-46" },
+        { "id": "ponto-47", "point": 47, "title": "Anestesia em Pediatria", "folder": "materiais/r3/ponto-47" },
+        { "id": "ponto-48", "point": 48, "title": "Anestesia para Transplantes", "folder": "materiais/r3/ponto-48" },
+        { "id": "ponto-49", "point": 49, "title": "Anestesia para Procedimentos Fora do Centro Cirúrgico", "folder": "materiais/r3/ponto-49" },
+        { "id": "ponto-50", "point": 50, "title": "Dor Aguda e Inflamação", "folder": "materiais/r3/ponto-50" },
+        { "id": "ponto-51", "point": 51, "title": "Dor Crônica", "folder": "materiais/r3/ponto-51" },
+        { "id": "ponto-52", "point": 52, "title": "Suporte Ventilatório", "folder": "materiais/r3/ponto-52" },
+        { "id": "ponto-53", "point": 53, "title": "Qualidade e Segurança em Anestesia", "folder": "materiais/r3/ponto-53" },
+        { "id": "ponto-54", "point": 54, "title": "Gerenciamento do Centro Cirúrgico", "folder": "materiais/r3/ponto-54" }
       ]
     },
     {
       "id": "tea",
       "label": "TEA",
       "title": "Título de Especialista em Anestesiologia",
-      "summary": "Preparação para a prova de título ao final da residência, no formato cobrado pela banca.",
+      "summary": "Preparação para a prova de título, cobrindo os pontos 1 a 54 da residência.",
       "topics": [
-        { "id": "tea-objetiva", "title": "Prova objetiva", "detail": "Questões no padrão TEA, cobrindo os três anos da residência." },
-        { "id": "tea-casos", "title": "Casos e condutas", "detail": "Raciocínio perioperatório, complicações e tomada de decisão." }
+        { "id": "tea-me1", "title": "Pontos 1 a 19", "detail": "Programa do primeiro ano.", "folder": "materiais/tea/pontos-01-19" },
+        { "id": "tea-me2", "title": "Pontos 20 a 36", "detail": "Programa do segundo ano.", "folder": "materiais/tea/pontos-20-36" },
+        { "id": "tea-me3", "title": "Pontos 37 a 54", "detail": "Programa do terceiro ano.", "folder": "materiais/tea/pontos-37-54" }
       ]
     },
     {
       "id": "tsa",
       "label": "TSA",
       "title": "Título Superior em Anestesiologia",
-      "summary": "Aprofundamento para o TSA: temas avançados, evidência e discussão de condutas.",
+      "summary": "Aprofundamento para o TSA, com pastas para temas avançados e discussão de condutas.",
       "topics": [
-        { "id": "tsa-avancado", "title": "Temas avançados", "detail": "Fisiologia, farmacologia e anestesia de alta complexidade." },
-        { "id": "tsa-evidencia", "title": "Evidência e diretrizes", "detail": "Leitura crítica, diretrizes e atualização da prática." }
+        { "id": "tsa-avancado", "title": "Temas avançados", "detail": "Pasta para o material avançado do TSA.", "folder": "materiais/tsa/temas-avancados" },
+        { "id": "tsa-evidencia", "title": "Evidência e diretrizes", "detail": "Pasta para diretrizes e atualização.", "folder": "materiais/tsa/evidencia-e-diretrizes" }
       ]
     }
   ]
