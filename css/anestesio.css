@@ -591,18 +591,6 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
 .topic-row > .btn { flex-shrink: 0; }
 .me1-access { margin-bottom: 0.9rem; }
 .me1-access h3 { margin: 0; }
-.me1-access form:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
-.me1-access form label { display: grid; gap: 0.25rem; max-width: 100%; }
-.me1-access form input {
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--ghost-bg);
-  color: var(--ink);
-  font: inherit;
-}
 .me1-access [hidden] { display: none; }
 
 .folder-grid {

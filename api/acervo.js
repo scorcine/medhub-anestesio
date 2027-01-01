@@ -24,11 +24,16 @@ module.exports = async function handler(req, res) {
     res.setHeader('Set-Cookie', COOKIE+'=; HttpOnly; Secure; SameSite=Strict; Path=/api/acervo; Max-Age=0');
     return res.status(200).json({ok:true});
   }
-  const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));
-  if (!valid(cookie?.slice(COOKIE.length+1))) return res.status(401).json({error:'Acesso privado necessário'});
   const name=body.name;
+  // Somente o banco interativo do ME1 está aberto até a página de login ficar pronta.
   const me1=name==='me1-questoes.zip';
-  if (!me1 && (typeof name!=='string'|| !/^(me1-bank\.zip|catalogo\.json|[a-f0-9]{24}\.(pdf|xlsx)|lote-[0-9]+\.zip)$/.test(name))) return res.status(400).json({error:'Arquivo inválido'});
+  if (!me1) {
+    const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));
+    if (!valid(cookie?.slice(COOKIE.length+1))) return res.status(401).json({error:'Acesso privado necessário'});
+    if (typeof name!=='string'|| !/^(me1-bank\.zip|catalogo\.json|[a-f0-9]{24}\.(pdf|xlsx)|lote-[0-9]+\.zip)$/.test(name)) {
+      return res.status(400).json({error:'Arquivo inválido'});
+    }
+  }
   try {
     let stream;
     if (me1) {

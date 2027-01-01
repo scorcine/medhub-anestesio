@@ -247,21 +247,23 @@ const AnestPrivate = (() => {
   return {install,load,importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
 const AnestRemote = (() => {
-  let imageUrls=[], bank=null, card, status, form, open, retry, phase="loading";
+  let imageUrls=[], bank=null, card, status, open, retry, phase="loading";
   async function request(body) {
     const response=await fetch("/api/acervo",{method:"POST",cache:"no-store",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     if(!response.ok) {
-      const unauthorized=body.action==="login"?"Código de acesso inválido.":"Acesso privado necessário";
-      const e=Error(response.status===401?unauthorized:response.status===404?"Arquivo ainda não disponível":"Falha no acervo remoto ("+response.status+")");
+      const e=Error(response.status===401?"Acesso privado necessário":response.status===404?"Arquivo ainda não disponível":"Falha no acervo remoto ("+response.status+")");
       e.status=response.status;throw e;
     }
     return response;
   }
-  async function login(token) { await request({action:"login",token});bank=null; }
   async function fromLink() {
     const token=new URLSearchParams(location.hash.slice(1)).get("access");
-    if(token) { history.replaceState(null,"",location.pathname+location.search); await login(token); }
+    if(token) {
+      history.replaceState(null,"",location.pathname+location.search);
+      // Links antigos só autenticam os arquivos legados; não bloqueiam o quiz.
+      await request({action:"login",token}).catch(()=>{});
+    }
   }
   async function get(name) {return (await request({name})).blob();}
   async function optional(name) {
@@ -294,7 +296,8 @@ const AnestRemote = (() => {
         const file=await optional(name);
         return file?await read(file):fallback;
       } catch(err) {
-        if(!me1File||err.status===401) throw err;
+        if(err.status===401) return fallback;
+        if(!me1File) throw err;
         legacyUnavailable=true;
         return fallback;
       }
@@ -330,7 +333,7 @@ const AnestRemote = (() => {
     const panel=window.document.querySelector('[data-panel-view="questoes"]');
     card=window.document.createElement("article");
     card.className="material-card me1-access";
-    card.innerHTML='<h3>Acervo online · Questões do ME1</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required></label> <button class="btn btn-primary">Desbloquear acervo</button></form><button type="button" class="btn btn-primary" data-me1-open hidden>Responder questões do ME1</button><button type="button" class="btn btn-ghost" data-me1-retry hidden>Tentar novamente</button>';
+    card.innerHTML='<h3>Acervo online · Questões do ME1</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><button type="button" class="btn btn-primary" data-me1-open hidden>Responder questões do ME1</button><button type="button" class="btn btn-ghost" data-me1-retry hidden>Tentar novamente</button>';
     if(["localhost","127.0.0.1","[::1]"].includes(location.hostname)) {
       const online=window.document.createElement("a");
       online.href="https://medhub-anestesio.vercel.app/app?acervo=me1";
@@ -346,15 +349,12 @@ const AnestRemote = (() => {
     pdfSection.innerHTML='<h2>Questões por tema (PDF)</h2><p class="muted">Abra o PDF para estudar as questões da trilha com as figuras do documento.</p><div id="anest-question-pdfs-root"></div>';
     panel.append(pdfSection);
     status=card.querySelector("[role=status]");
-    form=card.querySelector("form");
     open=card.querySelector("[data-me1-open]");
     retry=card.querySelector("[data-me1-retry]");
     open.onclick=()=>anestSetArea("r1","questoes");
-    function report(err) {
-      phase=err.status===401?"locked":"error";
-      status.textContent=err.message==="Código de acesso inválido."?err.message:phase==="locked"?
-        "Informe seu código para desbloquear as questões do ME1 neste navegador.":
-        "Não foi possível carregar o acervo online. Tente novamente.";
+    function report() {
+      phase="error";
+      status.textContent="Não foi possível carregar o acervo online. Tente novamente.";
       anestRender();
     }
     async function reload() {
@@ -363,21 +363,6 @@ const AnestRemote = (() => {
       anestRender();
       await refresh().catch(report);
     }
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const button=form.querySelector("button"), input=form.querySelector("input");
-      button.disabled=true;
-      try {
-        await login(input.value.trim());
-        form.reset();
-        await reload();
-        if(!open.hidden) open.focus();
-        else if(phase==="ready") window.document.querySelector("#questions-root select")?.focus({preventScroll:true});
-      } catch(err) {
-        report(err);
-        if(phase==="locked") input.focus();
-      } finally { button.disabled=false; }
-    };
     retry.onclick=reload;
     place();
     return report;
@@ -386,7 +371,6 @@ const AnestRemote = (() => {
     const home=anestState.panel==="hoje"&&anestShowsMe1();
     const slot=window.document.getElementById(home?"home-acervo":"questions-acervo");
     if(card.parentElement!==slot) slot.append(card);
-    form.hidden=phase!=="locked";
     retry.hidden=phase!=="error";
     open.hidden=!home||phase!=="ready"||!bank?.questions.length;
   }

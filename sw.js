@@ -1,13 +1,13 @@
-const CACHE = "medhub-anestesio-v27";
+const CACHE = "medhub-anestesio-v28";
 const SHELL = [
   "/",
   "/index.html",
   "/app.html",
   "/css/anestesio.css",
-  "/css/anestesio.css?v=me1-painel",
+  "/css/anestesio.css?v=me1-aberto",
   "/js/theme.js",
   "/js/app.js",
-  "/js/app.js?v=me1-painel",
+  "/js/app.js?v=me1-aberto",
   "/js/motion.js",
   "/js/questions.js?v=me1-painel",
   "/js/exams.js",
