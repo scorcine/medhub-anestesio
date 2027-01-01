@@ -86,6 +86,11 @@ function anestPulseVitals() {
       if (key === "fc") node.textContent = String(Math.min(76, Math.max(70, current + (Math.random() > 0.5 ? 1 : -1))));
       if (key === "spo2") node.textContent = String(Math.min(100, Math.max(98, current + (Math.random() > 0.5 ? 1 : -1))));
       if (key === "etco2") node.textContent = String(Math.min(38, Math.max(34, current + (Math.random() > 0.5 ? 1 : -1))));
+      if (key === "fr") node.textContent = String(Math.min(14, Math.max(11, current + (Math.random() > 0.5 ? 1 : -1))));
+      if (key === "pa") {
+        const sys = 116 + Math.round(Math.random() * 4);
+        node.textContent = sys + "/74";
+      }
     });
   }, 2400);
 }

@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=avatar2">
+  <link rel="stylesheet" href="css/anestesio.css?v=or1">
 </head>
 <body class="landing-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -68,14 +68,21 @@
   <main>
     <section class="landing-hero wrap" aria-label="Apresentação">
       <div class="landing-hero-copy reveal">
-        <p class="hero-badge">Residência em anestesiologia · TEA · TSA</p>
+        <p class="hero-badge">Sala cirúrgica · monitorização · vias aéreas</p>
         <h1>Estudo de anestesiologia no ritmo da sala. Banco, trilhas e título no mesmo app.</h1>
         <p class="hero-lead">Banco de questões e materiais para R1, R2 e R3 — com trilha própria para as provas de TEA e TSA.</p>
-        <p class="hero-benefit">Monitorização · vias aéreas · farmacologia · decisão perioperatória</p>
+        <p class="hero-benefit">Capnografia · oximetria · farmacologia · decisão perioperatória</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="app.html">Abrir área de estudo</a>
           <a class="btn btn-ghost" href="#app">Ver o app em ação</a>
         </div>
+        <ul class="vital-rail" aria-label="Sinais do monitor de anestesia">
+          <li><span>FC</span><strong data-vital="fc">72</strong></li>
+          <li><span>SpO₂</span><strong data-vital="spo2">99</strong></li>
+          <li><span>EtCO₂</span><strong data-vital="etco2">36</strong></li>
+          <li><span>PANI</span><strong data-vital="pa">118/74</strong></li>
+          <li><span>FR</span><strong data-vital="fr">12</strong></li>
+        </ul>
         <ul class="landing-stats" aria-label="Trilhas do MedHub-Anestesio">
           <li><strong>R1</strong><span>base da anestesia</span></li>
           <li><strong>R2</strong><span>anestesias especiais</span></li>
@@ -103,6 +110,14 @@
               <div class="mock-step" id="mock-step-1">Vias aéreas · avaliação e dispositivos</div>
               <div class="mock-step" id="mock-step-2">Farmacologia · hipnóticos e BNM</div>
               <div class="mock-step" id="mock-step-3">Monitorização · capnografia e SpO₂</div>
+              <div class="mock-monitor" aria-hidden="true">
+                <svg viewBox="0 0 960 48" preserveAspectRatio="none">
+                  <path class="trace-ecg" d="M0 28 H28 C32 28 34 23 38 23 C42 23 44 28 48 28 H58 L62 28 L64 33 L69 8 L73 40 L77 28 H90 C96 28 100 20 108 20 C116 20 120 28 128 28 H160 H188 C192 28 194 23 198 23 C202 23 204 28 208 28 H218 L222 28 L224 33 L229 8 L233 40 L237 28 H250 C256 28 260 20 268 20 C276 20 280 28 288 28 H320 H348 C352 28 354 23 358 23 C362 23 364 28 368 28 H378 L382 28 L384 33 L389 8 L393 40 L397 28 H410 C416 28 420 20 428 20 C436 20 440 28 448 28 H480"/>
+                </svg>
+                <svg viewBox="0 0 960 48" preserveAspectRatio="none">
+                  <path class="trace-capno" d="M0 32 H210 C222 32 228 10 246 8 H620 C636 8 648 6 668 6 L688 32 H960"/>
+                </svg>
+              </div>
               <div class="mock-vitals">
                 <span>FC <b data-vital="fc">72</b></span>
                 <span>SpO₂ <b data-vital="spo2">99</b></span>
@@ -116,17 +131,52 @@
         </figure>
       </div>
 
-      <div class="hero-ecg" aria-hidden="true">
-        <div class="hero-ecg-track">
-          <svg class="hero-ecg-svg" viewBox="0 0 1200 54" preserveAspectRatio="none">
-            <path class="hero-ecg-path" d="M0 34 H80 L96 34 L108 12 L124 46 L140 34 H260 L276 34 L288 12 L304 46 L320 34 H440 L456 34 L468 12 L484 46 L500 34 H620 L636 34 L648 12 L664 46 L680 34 H800 L816 34 L828 12 L844 46 L860 34 H980 L996 34 L1008 12 L1024 46 L1040 34 H1200"/>
-          </svg>
-          <svg class="hero-ecg-svg" viewBox="0 0 1200 54" preserveAspectRatio="none">
-            <path class="hero-ecg-path" d="M0 34 H80 L96 34 L108 12 L124 46 L140 34 H260 L276 34 L288 12 L304 46 L320 34 H440 L456 34 L468 12 L484 46 L500 34 H620 L636 34 L648 12 L664 46 L680 34 H800 L816 34 L828 12 L844 46 L860 34 H980 L996 34 L1008 12 L1024 46 L1040 34 H1200"/>
-          </svg>
+    </section>
+
+    <div class="wrap anes-monitor-wrap">
+      <div class="anes-monitor" aria-hidden="true">
+        <div class="anes-monitor-head">
+          <span>Monitor de anestesia</span>
+          <em>sala · ao vivo</em>
+        </div>
+        <div class="anes-monitor-row">
+          <div class="anes-monitor-meta">
+            <span class="trace-name ecg">ECG II</span>
+            <strong data-vital="fc">72</strong>
+          </div>
+          <div class="anes-monitor-trace">
+            <div class="anes-monitor-track">
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-ecg" d="M0 28 H28 C32 28 34 23 38 23 C42 23 44 28 48 28 H58 L62 28 L64 33 L69 8 L73 40 L77 28 H90 C96 28 100 20 108 20 C116 20 120 28 128 28 H160 H188 C192 28 194 23 198 23 C202 23 204 28 208 28 H218 L222 28 L224 33 L229 8 L233 40 L237 28 H250 C256 28 260 20 268 20 C276 20 280 28 288 28 H320 H348 C352 28 354 23 358 23 C362 23 364 28 368 28 H378 L382 28 L384 33 L389 8 L393 40 L397 28 H410 C416 28 420 20 428 20 C436 20 440 28 448 28 H480 H508 C512 28 514 23 518 23 C522 23 524 28 528 28 H538 L542 28 L544 33 L549 8 L553 40 L557 28 H570 C576 28 580 20 588 20 C596 20 600 28 608 28 H640 H668 C672 28 674 23 678 23 C682 23 684 28 688 28 H698 L702 28 L704 33 L709 8 L713 40 L717 28 H730 C736 28 740 20 748 20 C756 20 760 28 768 28 H800 H828 C832 28 834 23 838 23 C842 23 844 28 848 28 H858 L862 28 L864 33 L869 8 L873 40 L877 28 H890 C896 28 900 20 908 20 C916 20 920 28 928 28 H960"/></svg>
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-ecg" d="M0 28 H28 C32 28 34 23 38 23 C42 23 44 28 48 28 H58 L62 28 L64 33 L69 8 L73 40 L77 28 H90 C96 28 100 20 108 20 C116 20 120 28 128 28 H160 H188 C192 28 194 23 198 23 C202 23 204 28 208 28 H218 L222 28 L224 33 L229 8 L233 40 L237 28 H250 C256 28 260 20 268 20 C276 20 280 28 288 28 H320 H348 C352 28 354 23 358 23 C362 23 364 28 368 28 H378 L382 28 L384 33 L389 8 L393 40 L397 28 H410 C416 28 420 20 428 20 C436 20 440 28 448 28 H480 H508 C512 28 514 23 518 23 C522 23 524 28 528 28 H538 L542 28 L544 33 L549 8 L553 40 L557 28 H570 C576 28 580 20 588 20 C596 20 600 28 608 28 H640 H668 C672 28 674 23 678 23 C682 23 684 28 688 28 H698 L702 28 L704 33 L709 8 L713 40 L717 28 H730 C736 28 740 20 748 20 C756 20 760 28 768 28 H800 H828 C832 28 834 23 838 23 C842 23 844 28 848 28 H858 L862 28 L864 33 L869 8 L873 40 L877 28 H890 C896 28 900 20 908 20 C916 20 920 28 928 28 H960"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="anes-monitor-row">
+          <div class="anes-monitor-meta">
+            <span class="trace-name pleth">Plet</span>
+            <strong data-vital="spo2">99</strong>
+          </div>
+          <div class="anes-monitor-trace">
+            <div class="anes-monitor-track">
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-pleth" d="M0 30 H18 C26 30 30 14 40 12 C48 11 52 18 56 20 C60 22 64 17 70 19 C82 24 96 30 118 30 H160 H178 C186 30 190 14 200 12 C208 11 212 18 216 20 C220 22 224 17 230 19 C242 24 256 30 278 30 H320 H338 C346 30 350 14 360 12 C368 11 372 18 376 20 C380 22 384 17 390 19 C402 24 416 30 438 30 H480 H498 C506 30 510 14 520 12 C528 11 532 18 536 20 C540 22 544 17 550 19 C562 24 576 30 598 30 H640 H658 C666 30 670 14 680 12 C688 11 692 18 696 20 C700 22 704 17 710 19 C722 24 736 30 758 30 H800 H818 C826 30 830 14 840 12 C848 11 852 18 856 20 C860 22 864 17 870 19 C882 24 896 30 918 30 H960"/></svg>
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-pleth" d="M0 30 H18 C26 30 30 14 40 12 C48 11 52 18 56 20 C60 22 64 17 70 19 C82 24 96 30 118 30 H160 H178 C186 30 190 14 200 12 C208 11 212 18 216 20 C220 22 224 17 230 19 C242 24 256 30 278 30 H320 H338 C346 30 350 14 360 12 C368 11 372 18 376 20 C380 22 384 17 390 19 C402 24 416 30 438 30 H480 H498 C506 30 510 14 520 12 C528 11 532 18 536 20 C540 22 544 17 550 19 C562 24 576 30 598 30 H640 H658 C666 30 670 14 680 12 C688 11 692 18 696 20 C700 22 704 17 710 19 C722 24 736 30 758 30 H800 H818 C826 30 830 14 840 12 C848 11 852 18 856 20 C860 22 864 17 870 19 C882 24 896 30 918 30 H960"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="anes-monitor-row">
+          <div class="anes-monitor-meta">
+            <span class="trace-name capno">CO₂</span>
+            <strong data-vital="etco2">36</strong>
+          </div>
+          <div class="anes-monitor-trace">
+            <div class="anes-monitor-track capno-track">
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-capno" d="M0 32 H210 C222 32 228 10 246 8 H620 C636 8 648 6 668 6 L688 32 H960"/></svg>
+              <svg viewBox="0 0 960 48" preserveAspectRatio="none"><path class="trace-capno" d="M0 32 H210 C222 32 228 10 246 8 H620 C636 8 648 6 668 6 L688 32 H960"/></svg>
+            </div>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
   </div>
 
     <section class="wrap section reveal" id="porque">
