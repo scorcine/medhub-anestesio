@@ -352,6 +352,7 @@ const anestState = {
   topic: "all",
   examArea: "all",
   curriculum: null,
+  study: {points:new Set(),active:false},
   questions: { items: [] },
   materials: { items: [] },
   exams: { items: [] }
@@ -418,12 +419,12 @@ function anestOpenSidebar() {
   if (backdrop) backdrop.hidden = false;
 }
 
-function anestSetPanel(panel, point="all") {
+function anestSetPanel(panel, point=null) {
   if(anestState.panel==="provas"&&panel!=="provas") AnestExams.exit();
   anestState.panel = panel;
   if (panel === "questoes") {
     anestState.topic = "all";
-    AnestQuestions.selectPoint(point);
+    anestState.study = {points:new Set(point?[point]:[]),active:!!point};
   }
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-panel") === panel);
@@ -478,7 +479,7 @@ function anestRenderChrome() {
   const titles = {
     entrada: ["Entrada", "Escolha a sala e entre no estudo"],
     hoje: ["Painel de hoje", "Pontos da sala escolhida"],
-    questoes: ["Questões", "Banco da sala escolhida"],
+    questoes: ["Questões", "Estudo por pontos"],
     provas: ["Provas na íntegra", "ME1, ME2, ME3, TEA e TSA"],
     materiais: ["Materiais", "Apoio da sala escolhida"],
     estudo: ["Estudo", "Áreas da residência e das provas"]
@@ -620,8 +621,8 @@ function anestRender() {
   AnestRemote.place();
   const f=anestFilters(), qRoot=document.getElementById("questions-root");
   const interactive=(anestState.questions.items||[]).some(item=>anestMatches(item,f));
-  AnestQuestions.mount(qRoot,anestState.questions,f);
   qRoot.hidden=!interactive&&anestShowsMe1()&&AnestRemote.phase()!=="ready";
+  if(anestState.panel==="questoes"&&!qRoot.hidden) AnestQuestions.mountStudy(qRoot,anestState.questions,f,anestState.study);
   AnestExams.mount(document.getElementById("exams-root"), anestState.exams, anestState.examArea);
   AnestMaterials.mount(
     document.getElementById("materials-root"),

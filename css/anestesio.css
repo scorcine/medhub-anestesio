@@ -624,6 +624,36 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   color: var(--ink);
   font: inherit;
 }
+.study-picker fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.study-picker legend { padding: 0; font: 700 1.25rem var(--font-display); }
+.study-options { display: grid; gap: 0.55rem; }
+.study-option,
+.study-all {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+.study-all { margin: 0 0 0.75rem; align-items: center; }
+.study-picker input[type="checkbox"] { accent-color: var(--accent); margin: 0.2em 0 0; flex: none; }
+.study-option {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ghost-bg);
+  padding: 0.8rem;
+}
+.study-option:has(input:checked) { border-color: var(--accent); }
+.study-option .muted { display: block; margin-top: 0.15rem; }
+.study-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
+}
+.study-session p { margin: 0; }
+.study-picker .study-session { margin: 0.9rem 0 0; }
 
 .folder-grid {
   display: grid;
