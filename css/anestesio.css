@@ -1008,26 +1008,32 @@ html[data-theme="light"] .mock-step {
 }
 
 .anes-monitor-wrap {
-  padding: 0 0 1.35rem;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 1.15rem;
 }
 
 .anes-monitor {
   overflow: hidden;
-  border-radius: 0.9rem;
-  border: 1px solid rgba(148, 197, 214, 0.18);
+  width: min(460px, 100%);
+  border-radius: 0.55rem;
+  border: 1px solid rgba(148, 197, 214, 0.28);
+  outline: 3px solid rgba(8, 16, 28, 0.55);
   background:
     linear-gradient(180deg, rgba(8, 16, 28, 0.96), rgba(7, 14, 24, 0.98));
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 0 0 1px rgba(94, 234, 212, 0.12),
+    0 10px 24px rgba(0, 0, 0, 0.28);
 }
 
 .anes-monitor-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.42rem 0.75rem;
+  padding: 0.28rem 0.6rem;
   border-bottom: 1px solid rgba(148, 197, 214, 0.12);
   color: #d7e4f2;
-  font-size: 0.72rem;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1040,10 +1046,10 @@ html[data-theme="light"] .mock-step {
 
 .anes-monitor-row {
   display: grid;
-  grid-template-columns: 4.6rem minmax(0, 1fr);
-  gap: 0.45rem;
+  grid-template-columns: 3.7rem minmax(0, 1fr);
+  gap: 0.35rem;
   align-items: center;
-  padding: 0.28rem 0.7rem;
+  padding: 0.16rem 0.55rem;
   border-bottom: 1px solid rgba(148, 197, 214, 0.08);
 }
 
@@ -1068,19 +1074,19 @@ html[data-theme="light"] .mock-step {
 
 .anes-monitor-meta strong {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.88rem;
   color: #e8eef8;
 }
 
 .anes-monitor-trace {
   overflow: hidden;
-  height: 46px;
-  border-radius: 0.35rem;
+  height: 30px;
+  border-radius: 0.28rem;
   background-color: #07111d;
   background-image:
     linear-gradient(rgba(52, 211, 153, 0.08) 1px, transparent 1px),
     linear-gradient(90deg, rgba(52, 211, 153, 0.08) 1px, transparent 1px);
-  background-size: 12px 12px;
+  background-size: 10px 10px;
 }
 
 .anes-monitor-track {
@@ -1105,7 +1111,7 @@ html[data-theme="light"] .mock-step {
 .trace-pleth,
 .trace-capno {
   fill: none;
-  stroke-width: 2.1;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1122,14 +1128,18 @@ html[data-theme="light"] .mock-step {
 
 .trace-capno {
   stroke: #fbbf24;
-  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6));
+  stroke-width: 1.8;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.55));
 }
 
 .anes-monitor--compact {
+  width: 100%;
   margin: 0 0 1rem;
 }
 
-.anes-monitor--compact .anes-monitor-trace { height: 38px; }
+.anes-monitor--compact .anes-monitor-trace { height: 28px; }
 
 html[data-theme="light"] .app-body .anes-monitor {
   background: #0d1726;
@@ -1289,5 +1299,7 @@ html[data-theme="light"] .app-body .anes-monitor {
   .hero-avatar { justify-self: end; }
   .home-mascot-row { align-items: flex-start; }
   .vital-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .anes-monitor-row { grid-template-columns: 3.8rem minmax(0, 1fr); }
+  .anes-monitor-wrap { justify-content: stretch; }
+  .anes-monitor { width: 100%; }
+  .anes-monitor-row { grid-template-columns: 3.4rem minmax(0, 1fr); }
 }
