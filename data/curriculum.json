@@ -1,0 +1,66 @@
+{
+  "product": "MedHub-Anestesio",
+  "tracks": [
+    {
+      "id": "r1",
+      "label": "R1",
+      "title": "Primeiro ano",
+      "summary": "Base da anestesiologia: pré-anestésico, vias aéreas, farmacologia, anestesia geral, monitorização e bloqueios do neuroeixo.",
+      "topics": [
+        { "id": "pre-anestesico", "title": "Avaliação pré-anestésica", "detail": "Jejum, risco, medicações e preparo do paciente." },
+        { "id": "vias-aereas", "title": "Vias aéreas", "detail": "Avaliação, dispositivos, via aérea difícil e algoritmos." },
+        { "id": "farmacologia", "title": "Farmacologia", "detail": "Hipnóticos, opioides, bloqueadores neuromusculares e anestésicos inalatórios." },
+        { "id": "anestesia-geral", "title": "Anestesia geral", "detail": "Indução, manutenção, despertar e ventilação." },
+        { "id": "monitorizacao", "title": "Monitorização", "detail": "Oximetria, capnografia, cardioscopia, pressão e bloqueio neuromuscular." },
+        { "id": "neuroeixo", "title": "Bloqueios do neuroeixo", "detail": "Raquianestesia, peridural e complicações imediatas." }
+      ]
+    },
+    {
+      "id": "r2",
+      "label": "R2",
+      "title": "Segundo ano",
+      "summary": "Anestesias especiais: obstetrícia, pediatria, neurocirurgia, cardiovascular, tórax, trauma e bloqueios periféricos.",
+      "topics": [
+        { "id": "obstetricia", "title": "Obstetrícia", "detail": "Cesárea, analgesia de parto e emergências obstétricas." },
+        { "id": "pediatria", "title": "Pediatria", "detail": "Vias aéreas, jejum, doses e particularidades da criança." },
+        { "id": "neuro", "title": "Neuroanestesia", "detail": "PIC, TCE, posicionamento e proteção cerebral." },
+        { "id": "cardio-torax", "title": "Cardiovascular e tórax", "detail": "Cirurgia cardíaca, torácica e ventilação monopulmonar." },
+        { "id": "trauma", "title": "Trauma e emergência", "detail": "Via aérea no trauma, choque e sequência rápida." },
+        { "id": "regional", "title": "Anestesia regional", "detail": "Bloqueios periféricos, ultrassom e toxicidade de anestésico local." }
+      ]
+    },
+    {
+      "id": "r3",
+      "label": "R3",
+      "title": "Terceiro ano",
+      "summary": "Medicina perioperatória, UTI, dor, pacientes especiais, ambulatório, ética e gestão.",
+      "topics": [
+        { "id": "uti", "title": "UTI e perioperatório", "detail": "Pós-operatório crítico, ventilação e complicações graves." },
+        { "id": "dor", "title": "Dor", "detail": "Dor aguda, crônica e analgesia multimodal." },
+        { "id": "especiais", "title": "Pacientes especiais", "detail": "Idoso, obesidade, gestante de alto risco e transplante." },
+        { "id": "ambulatorial", "title": "Anestesia ambulatorial", "detail": "Alta segura, critérios e recuperação." },
+        { "id": "etica", "title": "Ética e gestão", "detail": "Segurança, consentimento, organização do centro cirúrgico e qualidade." }
+      ]
+    },
+    {
+      "id": "tea",
+      "label": "TEA",
+      "title": "Título de Especialista em Anestesiologia",
+      "summary": "Preparação para a prova de título ao final da residência, no formato cobrado pela banca.",
+      "topics": [
+        { "id": "tea-objetiva", "title": "Prova objetiva", "detail": "Questões no padrão TEA, cobrindo os três anos da residência." },
+        { "id": "tea-casos", "title": "Casos e condutas", "detail": "Raciocínio perioperatório, complicações e tomada de decisão." }
+      ]
+    },
+    {
+      "id": "tsa",
+      "label": "TSA",
+      "title": "Título Superior em Anestesiologia",
+      "summary": "Aprofundamento para o TSA: temas avançados, evidência e discussão de condutas.",
+      "topics": [
+        { "id": "tsa-avancado", "title": "Temas avançados", "detail": "Fisiologia, farmacologia e anestesia de alta complexidade." },
+        { "id": "tsa-evidencia", "title": "Evidência e diretrizes", "detail": "Leitura crítica, diretrizes e atualização da prática." }
+      ]
+    }
+  ]
+}

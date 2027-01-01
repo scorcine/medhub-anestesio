@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedHub-Anestesio — R1, R2, R3, TEA e TSA</title>
+  <meta name="description" content="MedHub-Anestesio: banco de questões e materiais de estudo para residência em anestesiologia e provas de TEA e TSA.">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f8f8b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MedHub-Anestesio">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("medhub-anestesio-theme");
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/anestesio.css">
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <div class="stage-top">
+    <header class="wrap site-header">
+      <a class="brand" href="index.html" aria-label="MedHub-Anestesio">
+        <img class="brand-logo" src="/assets/logo.svg" alt="" width="48" height="48">
+        <span class="brand-name">
+          <strong>MedHub-Anestesio</strong>
+          <span>R1 · R2 · R3 · TEA · TSA</span>
+        </span>
+      </a>
+      <div class="header-tools">
+        <a class="btn btn-ghost btn-compact" href="index.html" aria-current="page">Início</a>
+        <a class="btn btn-ghost btn-compact" href="#trilhas">Trilhas</a>
+        <a class="btn btn-ghost btn-compact" href="#metodo">Método</a>
+        <a class="btn btn-ghost btn-compact" href="#conteudo">Conteúdo</a>
+        <a class="btn btn-primary btn-compact" href="app.html">Estudar</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar tema" aria-pressed="false" title="Tema">
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+          </svg>
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 7 7 0 1 0 21 14.5z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="Apresentação">
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-grid"></div>
+        <svg class="hero-wave" viewBox="0 0 1200 54" preserveAspectRatio="none">
+          <path d="M0 34 H80 L96 34 L108 12 L124 46 L140 34 H260 L276 34 L288 12 L304 46 L320 34 H440 L456 34 L468 12 L484 46 L500 34 H620 L636 34 L648 12 L664 46 L680 34 H800 L816 34 L828 12 L844 46 L860 34 H980 L996 34 L1008 12 L1024 46 L1040 34 H1200" fill="none" stroke="#2dd4bf" stroke-width="2.4"/>
+        </svg>
+      </div>
+      <div class="wrap hero-inner">
+        <div class="hero-mark">
+          <img class="hero-logo" src="/assets/logo.svg" alt="MedHub-Anestesio" width="220" height="220">
+        </div>
+        <div class="hero-copy">
+          <p class="hero-kicker">Residência em anestesiologia · TEA · TSA</p>
+          <h1>MedHub-Anestesio</h1>
+          <p class="hero-lead">Banco de questões e materiais para R1, R2 e R3 — com trilha própria para as provas de TEA e TSA.</p>
+          <p class="hero-sub">O mesmo padrão MedHub de estudo objetivo, agora com o ritmo da sala cirúrgica: vias aéreas, farmacologia, monitorização, bloqueios e medicina perioperatória.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="app.html">Abrir área de estudo</a>
+            <a class="btn btn-ghost" href="#trilhas">Ver trilhas</a>
+          </div>
+          <div class="monitor-strip" aria-hidden="true">
+            <div class="monitor-chip"><span>FC</span><strong>72</strong></div>
+            <div class="monitor-chip"><span>SpO₂</span><strong>99</strong></div>
+            <div class="monitor-chip"><span>EtCO₂</span><strong>36</strong></div>
+            <div class="monitor-chip"><span>PA</span><strong>118/70</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <main>
+    <section class="wrap section" id="porque">
+      <h2>Por que a anestesiologia pede um estudo próprio</h2>
+      <p class="lead">A residência e as provas de título cobram fisiologia aplicada, farmacologia, vias aéreas e decisão no perioperatório. O MedHub-Anestesio organiza esse treino por ano e por prova.</p>
+      <ul class="feature-list">
+        <li>
+          <strong>Trilhas R1, R2 e R3</strong>
+          <span>O conteúdo acompanha a progressão da residência: base no primeiro ano, anestesias especiais no segundo e perioperatório avançado no terceiro.</span>
+        </li>
+        <li>
+          <strong>TEA e TSA no mesmo app</strong>
+          <span>Filtros separados para o Título de Especialista e para o Título Superior, sem misturar com o estudo diário da residência.</span>
+        </li>
+        <li>
+          <strong>Questões + materiais</strong>
+          <span>Banco de questões e materiais de apoio no mesmo fluxo. O conteúdo entra assim que for enviado; a estrutura já está no ar.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap section" id="trilhas">
+      <p class="section-eyebrow">Organização do estudo</p>
+      <h2>Trilhas da residência e das provas de título</h2>
+      <p class="lead">Cada trilha tem temas próprios. Quando o banco for preenchido, as questões e os materiais seguem essa mesma divisão.</p>
+      <ul class="track-grid">
+        <li class="track-card">
+          <strong>R1</strong>
+          <span>Pré-anestésico, vias aéreas, farmacologia, anestesia geral, monitorização e bloqueios do neuroeixo.</span>
+        </li>
+        <li class="track-card">
+          <strong>R2</strong>
+          <span>Obstetrícia, pediatria, neuroanestesia, cardiovascular, tórax, trauma e anestesia regional.</span>
+        </li>
+        <li class="track-card">
+          <strong>R3</strong>
+          <span>UTI, dor, pacientes especiais, ambulatório, ética e gestão do centro cirúrgico.</span>
+        </li>
+        <li class="track-card">
+          <strong>TEA</strong>
+          <span>Preparação para o Título de Especialista em Anestesiologia, no formato da prova.</span>
+        </li>
+        <li class="track-card">
+          <strong>TSA</strong>
+          <span>Aprofundamento para o Título Superior: temas avançados, evidência e diretrizes.</span>
+        </li>
+        <li class="track-card">
+          <strong>Sala e monitor</strong>
+          <span>A identidade visual segue o MedHub, com sinais de anestesiologia: capnografia, oximetria e via aérea.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap section" id="metodo">
+      <p class="section-eyebrow">Método MedHub</p>
+      <h2>Estudo objetivo, no ritmo da residência</h2>
+      <p class="lead">A proposta é a mesma dos outros apps de estudo MedHub: sessões curtas, filtro claro e progresso salvo no dispositivo.</p>
+      <ul class="feature-list">
+        <li>
+          <strong>Filtrar antes de estudar</strong>
+          <span>Escolha o ano da residência e a prova-alvo. A área de estudo mostra só o que pertence àquela trilha.</span>
+        </li>
+        <li>
+          <strong>Questão com retorno imediato</strong>
+          <span>Quando o banco for preenchido, cada questão abre com alternativas, correção e comentário.</span>
+        </li>
+        <li>
+          <strong>Materiais ao lado do banco</strong>
+          <span>Resumos e fichas ficam na mesma área, separados por R1, R2, R3, TEA e TSA.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap section" id="conteudo">
+      <p class="section-eyebrow">Próxima etapa</p>
+      <h2>Conteúdo em preparação</h2>
+      <p class="lead">O site já está publicado. O banco de questões e os materiais serão incluídos quando os arquivos forem enviados. Até lá, a área de estudo mostra as trilhas e o espaço reservado para cada tipo de conteúdo.</p>
+      <div class="section-cta">
+        <a class="btn btn-primary" href="app.html">Ver área de estudo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>MedHub-Anestesio — estudo para residência em anestesiologia, TEA e TSA. Produto clínico: <a href="https://www.medhub.ia.br">medhub.ia.br</a> · Estudo R1: <a href="https://www.medhubr1.com.br">medhubr1.com.br</a></p>
+  </footer>
+
+  <script src="js/theme.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

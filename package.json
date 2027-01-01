@@ -1,0 +1,8 @@
+{
+  "name": "medhub-anestesio",
+  "private": true,
+  "description": "MedHub-Anestesio — banco de questões e materiais para R1, R2, R3, TEA e TSA",
+  "scripts": {
+    "start": "npx --yes serve -l 4174"
+  }
+}

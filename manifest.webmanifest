@@ -1,0 +1,23 @@
+{
+  "name": "MedHub-Anestesio",
+  "short_name": "Anestesio",
+  "description": "Banco de questões e materiais para residência em anestesiologia, TEA e TSA.",
+  "id": "/",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d1726",
+  "theme_color": "#0f8f8b",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["education", "medical"]
+}
