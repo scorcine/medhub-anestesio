@@ -95,7 +95,8 @@ body {
 
 .stage-top { position: relative; }
 
-html[data-theme="light"] .stage-top {
+html[data-theme="light"] .stage-top,
+html[data-theme="dark"] .landing-body .stage-top {
   color: var(--stage-ink);
   background:
     radial-gradient(520px 280px at 16% 10%, rgba(45, 212, 191, 0.16), transparent 55%),
@@ -146,12 +147,14 @@ img, svg { max-width: 100%; display: block; }
 }
 
 .brand-logo {
-  width: 2.55rem;
-  height: 2.55rem;
-  border-radius: 0.7rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
   object-fit: cover;
-  object-position: center 18%;
-  border: 1px solid rgba(15, 143, 139, 0.28);
+  object-position: center 22%;
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  background: #0d1726;
+  box-shadow: 0 0 0 3px rgba(15, 143, 139, 0.12);
 }
 
 .brand-name {
@@ -621,9 +624,9 @@ html[data-theme="light"] .app-body {
   position: relative;
   width: max(92%, 110vh);
   aspect-ratio: 1 / 1;
-  border: 1px solid rgba(45, 212, 191, 0.22);
+  border: 1px solid rgba(45, 212, 191, 0.12);
   border-radius: 50%;
-  animation: anest-orbit-spin 34s linear infinite;
+  animation: anest-orbit-spin 52s linear infinite;
 }
 
 .tech-orbit-dot {
@@ -643,9 +646,9 @@ html[data-theme="light"] .app-body {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, rgba(45, 212, 191, 0.05) 50%, transparent 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(45, 212, 191, 0.035) 50%, transparent 100%);
   background-size: 100% 220%;
-  animation: anest-scan 7.5s linear infinite;
+  animation: anest-scan 11s linear infinite;
 }
 
 .landing-header {
@@ -653,7 +656,7 @@ html[data-theme="light"] .app-body {
   top: 0;
   z-index: 8;
   backdrop-filter: blur(16px);
-  background: transparent;
+  background: rgba(13, 23, 38, 0.78);
   border-bottom: 1px solid rgba(160, 210, 230, 0.12);
   color: inherit;
 }
@@ -697,10 +700,10 @@ html[data-theme="light"] .landing-header .theme-toggle {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 1.6rem;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 2rem;
   align-items: center;
-  padding: 2.2rem 0 3.4rem;
+  padding: 2.6rem 0 4.4rem;
 }
 
 html[data-theme="light"] .stage-top .landing-hero .hero-lead,
@@ -779,16 +782,16 @@ html[data-theme="light"] .landing-stats span {
   color: var(--stage-muted);
 }
 
-html[data-theme="light"] .hero-badge {
-  color: #0a6e6a;
-  background: rgba(15, 143, 139, 0.1);
-  border-color: rgba(15, 143, 139, 0.28);
+html[data-theme="light"] .stage-top .hero-badge {
+  color: #99f6e4;
+  background: rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.28);
 }
 
-html[data-theme="light"] .hero-benefit {
-  color: #1d4ed8;
-  background: rgba(37, 99, 235, 0.08);
-  border-color: rgba(37, 99, 235, 0.22);
+html[data-theme="light"] .stage-top .hero-benefit {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(96, 165, 250, 0.28);
 }
 
 
@@ -805,7 +808,11 @@ html[data-theme="light"] .hero-benefit {
 
 .landing-hero-visual {
   position: relative;
-  min-height: 280px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 148px;
+  gap: 0.9rem;
+  align-items: end;
+  min-height: 0;
 }
 
 .app-mock {
@@ -815,7 +822,17 @@ html[data-theme="light"] .hero-benefit {
   background: rgba(13, 23, 38, 0.92);
   color: #e8eef8;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-  animation: anest-float 5.5s ease-in-out infinite;
+  animation: anest-float 6.4s ease-in-out infinite;
+}
+
+.app-mock-panel,
+.app-mock-sidebar {
+  transition: opacity 0.28s ease;
+}
+
+.app-mock.is-switching .app-mock-panel,
+.app-mock.is-switching .app-mock-sidebar {
+  opacity: 0.2;
 }
 
 html[data-theme="light"] .app-mock {
@@ -925,22 +942,20 @@ html[data-theme="light"] .mock-step {
 }
 
 .hero-avatar {
-  position: absolute;
-  right: -0.2rem;
-  bottom: -1.2rem;
+  position: relative;
   margin: 0;
   width: 148px;
-  animation: anest-mascot-bob 3.4s ease-in-out infinite;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
+  animation: anest-mascot-bob 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.32));
 }
 
 .hero-avatar img {
   width: 148px;
   height: 148px;
   object-fit: cover;
-  object-position: center 18%;
-  border-radius: 1.15rem;
-  border: 1px solid rgba(15, 143, 139, 0.35);
+  object-position: center top;
+  border-radius: 1.2rem;
+  border: 1px solid rgba(45, 212, 191, 0.32);
 }
 
 .hero-ecg {
@@ -948,7 +963,7 @@ html[data-theme="light"] .mock-step {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2.8rem;
+  height: 3.1rem;
   overflow: hidden;
   pointer-events: none;
   background-image:
@@ -958,14 +973,19 @@ html[data-theme="light"] .mock-step {
   mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
 }
 
+.hero-ecg-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  animation: anest-ecg-run 8s linear infinite;
+}
+
 .hero-ecg-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+  position: relative;
+  flex: 0 0 50%;
+  width: 50%;
   height: 100%;
   fill: none;
-  clip-path: inset(0 100% 0 0);
-  animation: anest-ecg-sweep 6.4s linear infinite;
 }
 
 .hero-ecg-path {
@@ -1018,8 +1038,8 @@ html[data-theme="light"] .mock-step {
 
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+  transform: translateY(12px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
 .reveal.is-visible {
@@ -1038,10 +1058,11 @@ html[data-theme="light"] .mock-step {
   width: 88px;
   height: 88px;
   object-fit: cover;
-  object-position: center 18%;
-  border-radius: 1rem;
+  object-position: center 20%;
+  border-radius: 50%;
   border: 1px solid rgba(15, 143, 139, 0.28);
-  animation: anest-mascot-bob 3.4s ease-in-out infinite;
+  background: #0d1726;
+  box-shadow: 0 0 0 4px rgba(15, 143, 139, 0.1);
 }
 
 .landing-body main,
@@ -1062,33 +1083,31 @@ html[data-theme="light"] .mock-step {
   to { background-position: 0 140%; }
 }
 
-@keyframes anest-ecg-sweep {
-  0% { clip-path: inset(0 100% 0 0); }
-  58% { clip-path: inset(0 0 0 0); }
-  100% { clip-path: inset(0 0 0 100%); }
+@keyframes anest-ecg-run {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 @keyframes anest-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes anest-mascot-bob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  50% { transform: translateY(-5px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tech-orbit-ring,
   .tech-scan,
-  .hero-ecg-svg,
+  .hero-ecg-track,
   .app-mock,
   .hero-avatar,
   .home-avatar {
     animation: none;
   }
 
-  .hero-ecg-svg { clip-path: none; }
   .reveal { opacity: 1; transform: none; }
 }
 
@@ -1100,6 +1119,9 @@ html[data-theme="light"] .mock-step {
   }
 
   .landing-hero { grid-template-columns: 1fr; }
+  .landing-hero-visual {
+    grid-template-columns: minmax(0, 1fr) 112px;
+  }
   .hero-avatar { width: 112px; }
   .hero-avatar img { width: 112px; height: 112px; }
 }
@@ -1110,6 +1132,20 @@ html[data-theme="light"] .mock-step {
     grid-template-columns: 1fr;
   }
 
-  .landing-nav { width: 100%; }
+  .landing-header-inner {
+    padding: 0.5rem 0;
+    gap: 0.45rem;
+  }
+
+  .landing-nav {
+    width: auto;
+    gap: 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .header-tools { width: auto; }
+  .brand-name span { display: none; }
+  .landing-hero-visual { grid-template-columns: 1fr; }
+  .hero-avatar { justify-self: end; }
   .home-mascot-row { align-items: flex-start; }
 }

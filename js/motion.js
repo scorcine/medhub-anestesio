@@ -58,15 +58,21 @@ function anestCycleMock() {
     document.getElementById("mock-step-3")
   ];
 
+  const mock = document.querySelector(".app-mock");
+
   setInterval(() => {
-    index = (index + 1) % ANEST_MOCK_FRAMES.length;
-    const frame = ANEST_MOCK_FRAMES[index];
-    title.textContent = frame.title;
-    steps.forEach((el, i) => {
-      if (el) el.textContent = frame.steps[i];
-    });
-    nav.forEach((el, i) => el.classList.toggle("on", i === frame.nav));
-  }, 3200);
+    mock?.classList.add("is-switching");
+    window.setTimeout(() => {
+      index = (index + 1) % ANEST_MOCK_FRAMES.length;
+      const frame = ANEST_MOCK_FRAMES[index];
+      title.textContent = frame.title;
+      steps.forEach((el, i) => {
+        if (el) el.textContent = frame.steps[i];
+      });
+      nav.forEach((el, i) => el.classList.toggle("on", i === frame.nav));
+      mock?.classList.remove("is-switching");
+    }, 220);
+  }, 3800);
 }
 
 function anestPulseVitals() {
@@ -76,11 +82,12 @@ function anestPulseVitals() {
   setInterval(() => {
     nodes.forEach((node) => {
       const key = node.getAttribute("data-vital");
-      if (key === "fc") node.textContent = String(70 + Math.round(Math.random() * 6));
-      if (key === "spo2") node.textContent = String(98 + Math.round(Math.random() * 2));
-      if (key === "etco2") node.textContent = String(34 + Math.round(Math.random() * 4));
+      const current = Number(node.textContent) || 0;
+      if (key === "fc") node.textContent = String(Math.min(76, Math.max(70, current + (Math.random() > 0.5 ? 1 : -1))));
+      if (key === "spo2") node.textContent = String(Math.min(100, Math.max(98, current + (Math.random() > 0.5 ? 1 : -1))));
+      if (key === "etco2") node.textContent = String(Math.min(38, Math.max(34, current + (Math.random() > 0.5 ? 1 : -1))));
     });
-  }, 1800);
+  }, 2400);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
