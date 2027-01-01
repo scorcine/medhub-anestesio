@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=or2">
+  <link rel="stylesheet" href="css/anestesio.css?v=or3">
 </head>
 <body class="landing-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -76,13 +76,6 @@
           <a class="btn btn-primary" href="app.html">Abrir área de estudo</a>
           <a class="btn btn-ghost" href="#app">Ver o app em ação</a>
         </div>
-        <ul class="vital-rail" aria-label="Sinais do monitor de anestesia">
-          <li><span>FC</span><strong data-vital="fc">72</strong></li>
-          <li><span>SpO₂</span><strong data-vital="spo2">99</strong></li>
-          <li><span>EtCO₂</span><strong data-vital="etco2">36</strong></li>
-          <li><span>PANI</span><strong data-vital="pa">118/74</strong></li>
-          <li><span>FR</span><strong data-vital="fr">12</strong></li>
-        </ul>
         <ul class="landing-stats" aria-label="Trilhas do MedHub-Anestesio">
           <li><strong>R1</strong><span>base da anestesia</span></li>
           <li><strong>R2</strong><span>anestesias especiais</span></li>
@@ -131,12 +124,13 @@
         </figure>
       </div>
 
-    </section>
-
-    <div class="wrap anes-monitor-wrap">
-      <div class="anes-monitor" aria-hidden="true">
+      <div class="anes-monitor anes-monitor--hero reveal" aria-hidden="true">
         <div class="anes-monitor-head">
           <span>Monitor de anestesia</span>
+          <div class="anes-monitor-vitals">
+            <span>PANI <b data-vital="pa">118/74</b></span>
+            <span>FR <b data-vital="fr">12</b></span>
+          </div>
           <em>sala · ao vivo</em>
         </div>
         <div class="anes-monitor-row">
@@ -176,7 +170,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 
     <section class="wrap section reveal" id="porque">
