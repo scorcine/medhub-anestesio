@@ -253,7 +253,11 @@ const AnestRemote = (() => {
   async function request(body) {
     const response=await fetch("/api/acervo",{method:"POST",cache:"no-store",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!response.ok) {const e=Error(response.status===401?"Acesso privado necessário":response.status===404?"Arquivo ainda não disponível":"Falha no acervo remoto ("+response.status+")");e.status=response.status;throw e;}
+    if(!response.ok) {
+      const unauthorized=body.action==="login"?"Código de acesso inválido.":"Acesso privado necessário";
+      const e=Error(response.status===401?unauthorized:response.status===404?"Arquivo ainda não disponível":"Falha no acervo remoto ("+response.status+")");
+      e.status=response.status;throw e;
+    }
     return response;
   }
   async function login(token) { await request({action:"login",token});bank=null; }
@@ -326,7 +330,7 @@ const AnestRemote = (() => {
   function install(refresh) {
     const panel=window.document.querySelector('[data-panel-view="questoes"]'),card=window.document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Acervo online</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Acessar</button></form>';
+    card.innerHTML='<h3>Acervo online · Cadernos do ME1</h3><p class="muted">Os cadernos em PDF do R1 ficam neste acervo. <a href="?acervo=me1">Abrir na trilha do ME1</a></p><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Desbloquear acervo</button></form>';
     panel.insertBefore(card,window.document.getElementById("questions-root"));
     const pdfSection=window.document.createElement("section");
     pdfSection.id="anest-question-pdfs";
@@ -336,7 +340,7 @@ const AnestRemote = (() => {
     status=card.querySelector("[role=status]");
     const form=card.querySelector("form");
     form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await login(form.querySelector("input").value.trim());form.reset();form.hidden=true;await refresh();}catch(err){status.textContent=err.message;form.hidden=false;}finally{button.disabled=false;}};
-    return (err)=>{status.textContent=err.status===401?"Abra o link privado do seu acervo ou informe seu código de acesso.":err.message;form.hidden=err.status!==401;};
+    return (err)=>{status.textContent=err.status===401?"Informe seu código de acesso para ver os cadernos.":err.message;form.hidden=err.status!==401;};
   }
   return {install,load,document};
 })();
@@ -672,8 +676,8 @@ async function anestBootApp() {
     assignBanks();
     anestRender();
   };
-  const reportLocal = AnestPrivate.install(refreshLocal);
   const reportRemote = AnestRemote.install(refreshRemote);
+  const reportLocal = AnestPrivate.install(refreshLocal);
 
   document.querySelectorAll("[data-exam-area]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -697,7 +701,11 @@ async function anestBootApp() {
   document.getElementById("sidebar-backdrop")?.addEventListener("click", anestCloseSidebar);
 
   assignBanks();
-  anestSetPanel("entrada");
+  if (new URLSearchParams(location.search).get("acervo") === "me1") {
+    anestSetArea("r1", "questoes");
+  } else {
+    anestSetPanel("entrada");
+  }
   refreshLocal().catch(reportLocal);
   refreshRemote().catch(reportRemote);
 }
