@@ -1,4 +1,4 @@
-// Acervo privado: leitura do servidor autenticado. Importações locais anteriores são preservadas.
+// Acervo local: arquivos importados e vínculos ficam no navegador, separados do acervo remoto.
 const AnestPrivate = (() => {
   const DB="medhub-anestesio-private-v1";
   const stores=["questions","materials","images"];
@@ -67,7 +67,17 @@ const AnestPrivate = (() => {
     const match=name.match(areaRE)|| fallback.match(areaRE);
     return match ? match[1].toLowerCase().replace("me","r") : "all";
   }
-  function metadata(name,archive,blob,handle=null,entry=null){
+  const me1Point = name => Number(/^P(0?[1-9]|1[0-9])\.pdf$/i.exec(name)?.[1]);
+  function metadata(name,archive,blob,handle=null,entry=null,me1=false){
+    if(me1){
+      const point=me1Point(name);
+      return {
+        id:"questoes-pdf:me1:"+point, title:"Questões do Ponto "+point,
+        year:"r1", exam:"residencia", topic:"ponto-"+String(point).padStart(2,"0"),
+        kind:"PDF", questionPdf:true, summary:name,
+        ...(handle?{handle}:{blob:blob.slice(0,blob.size,"application/pdf")})
+      };
+    }
     const label=name.split("/").pop(), area=areaOf(name,archive);
     const pointMatch=name.match(/\b(?:P(?:ONTO)?[\s_-]*)(\d{1,2})\b/i);
     const p=pointMatch?Number(pointMatch[1]):null;
@@ -87,11 +97,18 @@ const AnestPrivate = (() => {
       return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),enabled:q.habilitada_para_simulado===true,figureRefs:(q.imagens||[]).filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>a.imagem?{path:a.imagem,description:"Figura da alternativa "+a.id}:null),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
     });
   }
-  async function importFiles(files, report){
+  async function importFiles(files, report, me1=false){
     let questions=0,materials=0,images=0,errors=[];
     for(const file of files){
       try{
         report("Lendo "+file.name+"…");
+        if(me1){
+          if(!me1Point(file.name)) throw Error("Selecione um PDF de P1 a P19");
+          if(await file.slice(0,5).text()!=="%PDF-") throw Error("PDF inválido");
+          await write({materials:[metadata(file.name,file.name,file,null,null,true)]});
+          materials++;
+          continue;
+        }
         const es=/\.zip$/i.test(file.name)?await entries(file):[{name:file.name,blob:async()=>file}];
         let qs=[], ims=new Map();
         for(const e of es){
@@ -128,13 +145,21 @@ const AnestPrivate = (() => {
     return {questions,materials,images,errors};
   }
   // Para acervos grandes: só indexa nomes e permissões, lê cada PDF do ZIP quando aberto.
-  async function linkFiles(report){
-    const handles=await window.showOpenFilePicker({multiple:true,types:[{description:"Acervo de estudo",accept:{"application/zip":[".zip"],"application/pdf":[".pdf"],"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/json":[".json"]}}]});
+  async function linkFiles(report, me1=false){
+    const accept=me1?{"application/pdf":[".pdf"]}:{"application/zip":[".zip"],"application/pdf":[".pdf"],"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/json":[".json"]};
+    const handles=await window.showOpenFilePicker({multiple:true,types:[{description:"Acervo de estudo",accept}]});
     let questions=0,images=0,materials=0,errors=[];
     for(const handle of handles){
       try{
         const file=await handle.getFile();
         report("Indexando "+file.name+"…");
+        if(me1){
+          if(!me1Point(file.name)) throw Error("Selecione um PDF de P1 a P19");
+          if(await file.slice(0,5).text()!=="%PDF-") throw Error("PDF inválido");
+          await write({materials:[metadata(file.name,file.name,file,handle,null,true)]});
+          materials++;
+          continue;
+        }
         const isZip=/\.zip$/i.test(file.name);
         const es=isZip?await entries(file):[{name:file.name,size:file.size}];
         if(es.some(e=>/(?:^|\/)(?:ME[123]|TEA|TSA)\.json$/i.test(e.name))||/\.json$/i.test(file.name)){
@@ -180,35 +205,46 @@ const AnestPrivate = (() => {
     const panel=document.querySelector('[data-panel-view="questoes"]');
     const card=document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted">Importe os ZIPs, PDFs, planilhas e bancos de questões. Os arquivos ficam neste navegador ou vinculados ao seu computador; não são enviados ao servidor.</p><input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button> <button type="button" class="btn btn-ghost" id="anest-private-link">Vincular arquivos grandes</button><p class="muted">Para vários ZIPs grandes, vincule os originais sem copiar os PDFs. Mantenha-os na pasta do computador.</p><p class="muted" role="status" id="anest-private-status">Selecione um ou vários arquivos.</p>';
+    card.innerHTML='<h3>Acervo neste navegador</h3><p class="muted">Os arquivos não são enviados ao servidor. Para os PDFs P1 a P19, escolha o destino ME1 / R1 abaixo.</p><label>Destino <select><option value="geral">Acervo geral</option><option value="me1">Questões do ME1 / R1 (P1 a P19)</option></select></label> <input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button> <button type="button" class="btn btn-ghost" id="anest-private-link">Vincular arquivos do computador</button><p class="muted">Se vincular os arquivos, mantenha os originais na mesma pasta.</p><p class="muted" role="status" id="anest-local-status">Selecione um ou vários arquivos.</p>';
     panel.insertBefore(card,document.getElementById("questions-root"));
-    const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]");
+    const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]"),destination=card.querySelector("select");
     const linkBtn=card.querySelector("#anest-private-link");
     if(!("showOpenFilePicker" in window)) linkBtn.hidden=true;
     const summarize=result=>result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos processados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Concluído.");
-    linkBtn.onclick=async()=>{
-      btn.disabled=true;linkBtn.disabled=true;
-      try{
-        const result=await linkFiles(t=>status.textContent=t);
-        await onRefresh(); status.textContent=summarize(result);
-      }catch(e){status.textContent=e.name==="AbortError"?"Seleção cancelada.":"Não foi possível vincular: "+(e.message||e.name);}
-      finally{btn.disabled=false;linkBtn.disabled=false;}
+    const busy=value=>{btn.disabled=value;linkBtn.disabled=value;destination.disabled=value;};
+    const finish=async(result,me1)=>{
+      await onRefresh();
+      if(me1&&result.materials&&anestState.panel==="questoes") anestSetArea("r1","questoes");
+      status.textContent=me1?result.materials+" PDF(s) do ME1 processados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Veja Questões por tema (PDF)."):summarize(result);
     };
-    btn.onclick=()=>input.click();
+    linkBtn.onclick=async()=>{
+      const me1=destination.value==="me1";
+      busy(true);
+      try{
+        const result=await linkFiles(t=>status.textContent=t,me1);
+        await finish(result,me1);
+      }catch(e){status.textContent=e.name==="AbortError"?"Seleção cancelada.":"Não foi possível vincular: "+(e.message||e.name);}
+      finally{busy(false);}
+    };
+    btn.onclick=()=>{
+      input.accept=destination.value==="me1"?".pdf":".zip,.pdf,.json,.xlsx";
+      input.click();
+    };
     input.onchange=async()=>{
       const files=[...input.files];if(!files.length)return;
-      btn.disabled=true;
+      const me1=destination.value==="me1";
+      busy(true);
       try{
-        const result=await importFiles(files,t=>{status.textContent=t;});
-        await onRefresh();
-        status.textContent=result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos importados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Importação concluída.");
+        const result=await importFiles(files,t=>{status.textContent=t;},me1);
+        await finish(result,me1);
       }catch(e){status.textContent="Falha: "+(e.message||e.name||"armazenamento indisponível");}
-      finally{btn.disabled=false;input.value="";}
+      finally{busy(false);input.value="";}
     };
     const materialsPanel=document.querySelector('[data-panel-view="materiais"]'),link=document.createElement("button");
     link.className="btn btn-primary";link.style.marginBottom="16px";link.textContent="Importar arquivos de estudo";
     link.onclick=()=>{anestSetPanel("questoes");};
     materialsPanel.insertBefore(link,document.getElementById("materials-root"));
+    return err=>{status.textContent="Acervo local indisponível: "+(err.message||err.name);};
   }
   return {install,load,importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
@@ -261,12 +297,12 @@ const AnestRemote = (() => {
   function install(refresh) {
     const panel=window.document.querySelector('[data-panel-view="questoes"]'),card=window.document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Acessar</button></form>';
+    card.innerHTML='<h3>Acervo online</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Acessar</button></form>';
     panel.insertBefore(card,window.document.getElementById("questions-root"));
     const pdfSection=window.document.createElement("section");
     pdfSection.id="anest-question-pdfs";
     pdfSection.hidden=true;
-    pdfSection.innerHTML='<h2>Questões por tema (PDF)</h2><p class="muted">Abra o material original para estudar as questões da trilha. O formato interativo é disponibilizado somente após validação.</p><div id="anest-question-pdfs-root"></div>';
+    pdfSection.innerHTML='<h2>Questões por tema (PDF)</h2><p class="muted">Abra o PDF para estudar as questões da trilha com as figuras do documento.</p><div id="anest-question-pdfs-root"></div>';
     panel.append(pdfSection);
     status=card.querySelector("[role=status]");
     const form=card.querySelector("form");
@@ -554,7 +590,7 @@ function anestRender() {
   anestRenderExamFilters();
   const f=anestFilters(), qRoot=document.getElementById("questions-root");
   const qMatch=x=>(f.year==="all"||x.year===f.year)&&(f.exam==="all"||x.exam===f.exam||x.exam==="ambos")&&(f.topic==="all"||x.topic===f.topic);
-  const pdfs=(anestState.materials.items||[]).filter(x=>x.kind==="PDF"&&String(x.summary).includes("Questões por tema")&&qMatch(x));
+  const pdfs=(anestState.materials.items||[]).filter(x=>x.kind==="PDF"&&(x.questionPdf||String(x.summary).includes("Questões por tema"))&&qMatch(x));
   const interactive=(anestState.questions.items||[]).some(qMatch);
   AnestQuestions.mount(qRoot,anestState.questions,f);
   qRoot.hidden=!interactive&&pdfs.length>0;
@@ -584,20 +620,31 @@ async function anestBootApp() {
   ]);
 
   anestState.curriculum = curriculum;
-  anestState.exams = exams;
-
-  const refresh = async () => {
-    const remote = await AnestRemote.load();
-    anestState.questions = {...questions, items: [...(questions.items || []), ...remote.questions]};
-    anestState.materials = {...materials, items: [...(materials.items || []), ...remote.materials]};
-    anestState.exams = {...exams, items: [...(exams.items || []), ...remote.exams]};
+  let local = { questions: [], materials: [] };
+  let remote = { questions: [], materials: [], exams: [] };
+  const merge = (base, ...groups) => ({
+    ...base,
+    items: [...new Map([...(base.items || []), ...groups.flat()].map(
+      item => [item.id ?? item, item]
+    )).values()]
+  });
+  const assignBanks = () => {
+    anestState.questions = merge(questions, remote.questions, local.questions);
+    anestState.materials = merge(materials, remote.materials, local.materials);
+    anestState.exams = merge(exams, remote.exams);
+  };
+  const refreshLocal = async () => {
+    local = await AnestPrivate.load();
+    assignBanks();
     anestRender();
   };
-  const report=AnestRemote.install(refresh);
-  try { await refresh(); } catch (err) {
-    anestState.questions=questions; anestState.materials=materials;
-    report(err);
-  }
+  const refreshRemote = async () => {
+    remote = await AnestRemote.load();
+    assignBanks();
+    anestRender();
+  };
+  const reportLocal = AnestPrivate.install(refreshLocal);
+  const reportRemote = AnestRemote.install(refreshRemote);
 
   document.querySelectorAll("[data-exam-area]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -620,7 +667,10 @@ async function anestBootApp() {
   });
   document.getElementById("sidebar-backdrop")?.addEventListener("click", anestCloseSidebar);
 
+  assignBanks();
   anestSetPanel("entrada");
+  refreshLocal().catch(reportLocal);
+  refreshRemote().catch(reportRemote);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

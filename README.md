@@ -37,3 +37,5 @@ Abre em `http://localhost:4174`.
 ## Conteúdo
 
 O banco e os materiais entram quando os arquivos forem enviados. Cada ponto já tem pastinha em `materiais/r1`, `materiais/r2` e `materiais/r3`.
+
+Para estudar PDFs do ME1 sem armazená-los no Vercel, abra **Questões → Acervo neste navegador**, selecione **Questões do ME1 / R1 (P1 a P19)** e escolha **Vincular arquivos do computador** ou **Importar arquivos de estudo**. Selecione os PDFs `P1.pdf` a `P19.pdf`: eles aparecem em **Questões por tema (PDF)**, no ponto correspondente. O vínculo usa o arquivo original ao abrir; a importação guarda uma cópia no navegador. Nenhuma das opções envia os PDFs ao servidor.
