@@ -4,6 +4,9 @@ Banco de questões e materiais de estudo para **residência em anestesiologia (R
 
 App independente dos outros produtos MedHub. O visual segue o padrão MedHub (Space Grotesk + Manrope, teal/navy), com identidade de anestesiologia: monitorização, capnografia e vias aéreas.
 
+- Site: https://medhub-anestesio.vercel.app
+- Código: https://github.com/scorcine/medhub-anestesio
+
 ## Stack
 
 HTML / CSS / JS estático — deploy na Vercel, no mesmo molde do MedHub R1.
