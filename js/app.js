@@ -1,3 +1,165 @@
+// Banco pessoal: arquivos ficam no IndexedDB desta origem. Nenhum upload de conteúdo.
+const AnestPrivate = (() => {
+  const DB="medhub-anestesio-private-v1";
+  const stores=["questions","materials","images"];
+  function open() {
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open(DB,1);
+      req.onupgradeneeded=()=>stores.forEach(name=>req.result.createObjectStore(name,{keyPath:"id"}));
+      req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+    });
+  }
+  async function read(store) {
+    const db=await open();
+    return new Promise((resolve,reject)=>{
+      const trans=db.transaction(store,"readonly"), req=trans.objectStore(store).getAll();
+      req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+      trans.oncomplete=()=>db.close();
+    });
+  }
+  async function write(group) {
+    const db=await open();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(stores,"readwrite");
+      for(const s of stores) for(const val of group[s]||[]) tx.objectStore(s).put(val);
+      tx.oncomplete=()=>{db.close();resolve();}; tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error("Falha ao salvar"));};
+    });
+  }
+  // ZIP central directory: only ordinary unencrypted ZIP files, with per-file limits.
+  async function entries(file) {
+    const tail=await file.slice(Math.max(0,file.size-65557)).arrayBuffer();
+    const view=new DataView(tail);
+    let end=tail.byteLength-22;
+    while(end>=0 && (view.getUint32(end,true)!==0x06054b50||end+22+view.getUint16(end+20,true)!==tail.byteLength)) end--;
+    if(end<0) throw Error("ZIP inválido/incompleto");
+    if(view.getUint16(end+4,true)||view.getUint16(end+6,true)) throw Error("ZIP dividido não suportado");
+    const count=view.getUint16(end+10,true), length=view.getUint32(end+12,true), offset=view.getUint32(end+16,true);
+    if(count>15000||length>20000000||offset+length>file.size) throw Error("ZIP muito grande ou inválido");
+    const bytes=await file.slice(offset,offset+length).arrayBuffer(), dv=new DataView(bytes), decoder=new TextDecoder("utf-8");
+    const result=[]; let p=0;
+    for(let i=0;i<count;i++){
+      if(p+46>bytes.byteLength||dv.getUint32(p,true)!==0x02014b50) throw Error("Diretório ZIP inválido");
+      const flags=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true),compressed=dv.getUint32(p+20,true),size=dv.getUint32(p+24,true);
+      const n=dv.getUint16(p+28,true),x=dv.getUint16(p+30,true),c=dv.getUint16(p+32,true),start=dv.getUint32(p+42,true);
+      if(p+46+n+x+c>bytes.byteLength) throw Error("Nome ZIP inválido");
+      const name=decoder.decode(new Uint8Array(bytes,p+46,n)).replace(/\\/g,"/");
+      p+=46+n+x+c;
+      if(name.endsWith("/")||name.includes("__MACOSX/")) continue;
+      if((flags&1)||size>250*1024*1024||start+30>file.size) throw Error("Arquivo protegido ou maior que 250 MB: "+name);
+      result.push({name,async blob(){
+        const header=new DataView(await file.slice(start,start+30).arrayBuffer());
+        if(header.getUint32(0,true)!==0x04034b50) throw Error("Entrada ZIP inválida");
+        const from=start+30+header.getUint16(26,true)+header.getUint16(28,true);
+        if(from+compressed>file.size) throw Error("Entrada ZIP incompleta");
+        const part=file.slice(from,from+compressed);
+        let output;
+        if(method===0) output=part;
+        else if(method===8) output=await new Response(part.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+        else throw Error("Compressão ZIP não suportada");
+        if(output.size!==size) throw Error("Tamanho ZIP incorreto: "+name);
+        return output;
+      }});
+    }
+    return result;
+  }
+  const areaRE=/(?:^|[^a-z0-9])(ME[123]|R[123]|TEA|TSA)(?:[^a-z0-9]|$)/i;
+  function areaOf(name, fallback){
+    const match=name.match(areaRE)|| fallback.match(areaRE);
+    return match ? match[1].toLowerCase().replace("me","r") : "all";
+  }
+  function metadata(name,archive,blob){
+    const label=name.split("/").pop(), area=areaOf(name,archive);
+    const pointMatch=name.match(/\b(?:P(?:ONTO)?[\s_-]*)(\d{1,2})\b/i);
+    const p=pointMatch?Number(pointMatch[1]):null;
+    const topic=area==="tea" ? (p ? (p<=19?"tea-me1":p<=36?"tea-me2":"tea-me3") : null) : area==="tsa" ? "tsa-avancado" : p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null;
+    const kind=/\.pdf$/i.test(name)?"PDF":"Planilha";
+    return {id:"arquivo:"+area+":"+label+":"+blob.size,title:label,year:["r1","r2","r3"].includes(area)?area:"all",exam:["tea","tsa"].includes(area)?area:area==="all"?"ambos":"residencia",topic,kind,summary:(p?"Ponto "+p+" · ":"")+archive,blob:blob.slice(0,blob.size,kind==="PDF"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")};
+  }
+  function convertQuestions(data){
+    if(!Array.isArray(data.questoes)) throw Error("JSON não reconhecido: falta a lista questoes");
+    if(data.questoes.length>30000) throw Error("Banco de questões excede o limite");
+    return data.questoes.map(q=>{
+      const year=String(q.nivel||"").toLowerCase().replace("me","r");
+      if(!["r1","r2","r3","tea","tsa"].includes(year)||!q.id||typeof q.enunciado!=="string"||!Array.isArray(q.alternativas)) throw Error("Questão inválida: "+String(q.id));
+      const answer=q.alternativas.findIndex(a=>a.id===q.gabarito);
+      if(answer<0||q.alternativas.some(a=>typeof a.texto!=="string")) throw Error("Gabarito ou alternativas inválidas: "+q.id);
+      const p=Number(q.ponto), examYear=q.origem?.ano_prova;
+      return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),enabled:q.habilitada_para_simulado===true,figureRefs:(q.imagens||[]).filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>a.imagem?{path:a.imagem,description:"Figura da alternativa "+a.id}:null),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
+    });
+  }
+  async function importFiles(files, report){
+    let questions=0,materials=0,images=0,errors=[];
+    for(const file of files){
+      try{
+        report("Lendo "+file.name+"…");
+        const es=/\.zip$/i.test(file.name)?await entries(file):[{name:file.name,blob:async()=>file}];
+        let qs=[], ims=new Map();
+        for(const e of es){
+          if(/(?:^|\/)(?:ME[123]|TEA|TSA)\.json$/i.test(e.name)||(!/\.zip$/i.test(file.name)&&/\.json$/i.test(e.name))){
+            qs.push(...convertQuestions(JSON.parse(await (await e.blob()).text())));
+          }
+        }
+        if(qs.length){
+          const paths=new Set(qs.flatMap(q=>[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].map(i=>i.path)));
+          for(const e of es){
+            const normalized=e.name.replace(/^\.\//,"");
+            const path=[...paths].find(p=>normalized===p||normalized.endsWith("/"+p));
+            if(path&&/\.(png|jpe?g|webp)$/i.test(path)){
+              const b=await e.blob(),type=/\.png$/i.test(path)?"image/png":/\.webp$/i.test(path)?"image/webp":"image/jpeg";
+              ims.set(path,{id:path,blob:b.slice(0,b.size,type)});
+            }
+          }
+          for(const q of qs){
+            if([...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].some(i=>!ims.has(i.path))) q.enabled=false;
+          }
+          await write({questions:qs,images:[...ims.values()]}); questions+=qs.length;images+=ims.size;
+        }
+        const documents=es.filter(e=>/\.(pdf|xlsx)$/i.test(e.name));
+        for(let i=0;i<documents.length;i++){
+          const e=documents[i];
+          report(file.name+" · arquivo "+(i+1)+"/"+documents.length);
+          const b=await e.blob();
+          if(/\.pdf$/i.test(e.name)&& !(await b.slice(0,5).text()).startsWith("%PDF-")) throw Error("PDF inválido: "+e.name);
+          await write({materials:[metadata(e.name,file.name,b)]}); materials++;
+        }
+        if(!qs.length&&!documents.length) errors.push(file.name+": nenhum PDF, planilha ou banco reconhecido.");
+      }catch(e){errors.push(file.name+": "+e.message);}
+    }
+    return {questions,materials,images,errors};
+  }
+  let imageUrls=[];
+  async function load(){
+    const [questions,materials,images]=await Promise.all(stores.map(read));
+    imageUrls.forEach(URL.revokeObjectURL); imageUrls=[];
+    const map=new Map(images.map(i=>{const url=URL.createObjectURL(i.blob);imageUrls.push(url);return [i.id,url];}));
+    const pic=ref=>ref&&map.has(ref.path)?{url:map.get(ref.path),description:ref.description}:null;
+    return {questions:questions.map(q=>({...q,figures:(q.figureRefs||[]).map(pic).filter(Boolean),choiceFigures:(q.choiceFigureRefs||[]).map(pic)})),materials};
+  }
+  function install(onRefresh){
+    const panel=document.querySelector('[data-panel-view="questoes"]');
+    const card=document.createElement("article");
+    card.className="material-card";
+    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted">Importe os ZIPs, PDFs, planilhas e bancos de questões. Os arquivos ficam neste navegador; não são enviados ao servidor.</p><input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button><p class="muted" role="status" id="anest-private-status">Selecione um ou vários arquivos.</p>';
+    panel.insertBefore(card,document.getElementById("questions-root"));
+    const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]");
+    btn.onclick=()=>input.click();
+    input.onchange=async()=>{
+      const files=[...input.files];if(!files.length)return;
+      btn.disabled=true;
+      try{
+        const result=await importFiles(files,t=>{status.textContent=t;});
+        await onRefresh();
+        status.textContent=result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos importados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Importação concluída.");
+      }catch(e){status.textContent="Falha: "+e.message;}
+      finally{btn.disabled=false;input.value="";}
+    };
+    const materialsPanel=document.querySelector('[data-panel-view="materiais"]'),link=document.createElement("button");
+    link.className="btn btn-primary";link.style.marginBottom="16px";link.textContent="Importar arquivos de estudo";
+    link.onclick=()=>{anestSetPanel("questoes");input.click();};
+    materialsPanel.insertBefore(link,document.getElementById("materials-root"));
+  }
+  return {install,load,importFiles,entries,convertQuestions};
+})();
 const ANEST_FILTER_KEY = "medhub-anestesio-filters-v1";
 
 const ANEST_CAST = {
@@ -91,6 +253,7 @@ function anestOpenSidebar() {
 
 function anestSetPanel(panel) {
   anestState.panel = panel;
+  if (panel === "questoes") anestState.topic = "all";
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-panel") === panel);
   });
@@ -283,8 +446,17 @@ async function anestBootApp() {
   ]);
 
   anestState.curriculum = curriculum;
-  anestState.questions = questions;
-  anestState.materials = materials;
+  const refresh = async () => {
+    const privateBank = await AnestPrivate.load();
+    anestState.questions = {...questions, items: [...(questions.items || []), ...privateBank.questions]};
+    anestState.materials = {...materials, items: [...(materials.items || []), ...privateBank.materials]};
+    anestRender();
+  };
+  AnestPrivate.install(refresh);
+  try { await refresh(); } catch (err) {
+    anestState.questions=questions; anestState.materials=materials;
+    document.getElementById("anest-private-status").textContent="Acervo local indisponível: "+err.message;
+  }
 
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.addEventListener("click", () => anestSetPanel(btn.getAttribute("data-panel")));

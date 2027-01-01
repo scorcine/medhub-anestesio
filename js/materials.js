@@ -1,82 +1,33 @@
 const AnestMaterials = (() => {
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function matches(item, filters) {
-    if (filters.year !== "all" && item.year !== filters.year) return false;
-    if (filters.exam !== "all" && item.exam !== filters.exam && item.exam !== "ambos") return false;
-    if (filters.topic !== "all" && item.topic !== filters.topic) return false;
-    return true;
+    return (filters.year === "all" || item.year === filters.year || (item.year === "all" && item.exam === "ambos")) &&
+      (filters.exam === "all" || item.exam === filters.exam || item.exam === "ambos") &&
+      (filters.topic === "all" || item.topic === filters.topic);
   }
-
-  function folderCard(topic) {
-    const point = topic.point ? `Ponto ${topic.point}` : topic.track;
-    return `
-      <button type="button" class="material-card material-folder" data-topic="${topic.id}">
-        <p class="badge">${topic.track} · ${point}</p>
-        <h3>${topic.title}</h3>
-        <p class="muted">${topic.detail || "Pastinha pronta. O material entra aqui quando for enviado."}</p>
-      </button>
-    `;
+  function folderCard(topic,count) {
+    return '<button type="button" class="material-card material-folder" data-topic="'+esc(topic.id)+'"><p class="badge">'+esc(topic.track)+' · '+esc(topic.point?"Ponto "+topic.point:"")+'</p><h3>'+esc(topic.title)+'</h3><p class="muted">'+count+' arquivo(s)</p></button>';
   }
-
+  function fileCard(item) {
+    return '<article class="material-card"><p class="badge">'+esc((item.year||item.exam||"Geral").toUpperCase())+' · '+esc(item.kind||"Estudo")+'</p><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||"")+'</p>'+(item.blob?'<button type="button" class="btn btn-primary" data-file="'+esc(item.id)+'">'+(item.kind==="PDF"?"Abrir PDF":"Baixar arquivo")+'</button>':'')+'</article>';
+  }
   function mount(root, bank, filters, topics, openFolder) {
-    const folders = (topics || []).filter((topic) => filters.topic === "all" || topic.id === filters.topic);
-    const items = (bank.items || []).filter((item) => matches(item, filters));
-    const selected = folders.find((topic) => topic.id === filters.topic);
-
-    if (selected) {
-      const files = items.filter((item) => item.topic === selected.id);
-      root.innerHTML = `
-        <div class="folder-head">
-          <button type="button" class="btn btn-ghost" data-back-folders>Todas as pastinhas</button>
-          <p class="badge">${selected.track} · ${selected.point ? `Ponto ${selected.point}` : selected.title}</p>
-          <h3>${selected.title}</h3>
-          <p class="muted">${selected.folder || ""}</p>
-        </div>
-        ${files.length ? files.map((item) => `
-          <article class="material-card">
-            <p class="badge">${item.year || selected.track}</p>
-            <h3>${item.title}</h3>
-            <p class="muted">${item.summary || ""}</p>
-          </article>
-        `).join("") : `
-          <div class="empty-state">
-            <h3>Pastinha vazia</h3>
-            <p class="muted">O material deste ponto entra aqui quando for enviado.</p>
-          </div>
-        `}
-      `;
-      root.querySelector("[data-back-folders]")?.addEventListener("click", () => openFolder("all"));
-      return { total: files.length };
-    }
-
-    if (!folders.length && !items.length) {
-      root.innerHTML = `
-        <div class="empty-state">
-          <h3>Materiais em preparação</h3>
-          <p class="muted">As pastinhas de R1, R2, R3, TEA e TSA já estão separadas. O material entra em cada uma quando for enviado.</p>
-        </div>
-      `;
-      return { total: 0 };
-    }
-
-    root.innerHTML = `
-      <div class="folder-grid">
-        ${folders.map(folderCard).join("")}
-      </div>
-      ${items.length ? items.map((item) => `
-        <article class="material-card">
-          <p class="badge">${item.year || "Geral"} · ${item.exam || "Estudo"}</p>
-          <h3>${item.title}</h3>
-          <p class="muted">${item.summary || ""}</p>
-        </article>
-      `).join("") : ""}
-    `;
-
-    root.querySelectorAll("[data-topic]").forEach((btn) => {
-      btn.addEventListener("click", () => openFolder(btn.getAttribute("data-topic")));
+    const folders=(topics||[]).filter(t=>filters.topic==="all"||t.id===filters.topic);
+    const items=(bank.items||[]).filter(i=>matches(i,filters));
+    const selected=folders.find(t=>t.id===filters.topic);
+    root.innerHTML= selected ? '<div class="folder-head"><button type="button" class="btn btn-ghost" data-back-folders>Todas as pastinhas</button><h3>'+esc(selected.title)+'</h3></div>'+ (items.length?items.map(fileCard).join(""):'<div class="empty-state"><h3>Pastinha vazia</h3></div>') :
+      '<div class="folder-grid">'+folders.map(t=>folderCard(t,items.filter(i=>i.topic===t.id).length)).join("")+'</div>'+(items.length?'<h3>Arquivos da seleção</h3>'+items.map(fileCard).join(""):'<div class="empty-state"><h3>Nenhum arquivo importado nesta área</h3></div>');
+    root.querySelector("[data-back-folders]")?.addEventListener("click",()=>openFolder("all"));
+    root.querySelectorAll("[data-topic]").forEach(btn=>btn.onclick=()=>openFolder(btn.dataset.topic));
+    root.querySelectorAll("[data-file]").forEach(btn=>btn.onclick=()=>{
+      const item=items.find(i=>i.id===btn.dataset.file); if(!item?.blob) return;
+      const url=URL.createObjectURL(item.blob);
+      const a=document.createElement("a"); a.href=url;
+      if(item.kind==="PDF"){a.target="_blank";a.rel="noopener noreferrer";}
+      else a.download=item.title;
+      a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     });
-
-    return { total: items.length };
+    return {total:items.length};
   }
-
-  return { mount };
+  return {mount};
 })();
