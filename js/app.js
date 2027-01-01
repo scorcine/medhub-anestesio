@@ -555,6 +555,7 @@ function anestRenderHome() {
   const progress = AnestQuestions.loadProgress();
   const answered = questions.filter(item=>AnestQuestions.isGradable(item)&&progress[item.id]!=null).length;
   const pending = !questions.length && anestShowsMe1() && AnestRemote.phase()!=="ready";
+  document.getElementById("home-simulados").hidden=!anestShowsMe1();
   const counts = new Map();
   for(const item of questions) counts.set(item.topic,(counts.get(item.topic)||0)+1);
 
@@ -633,6 +634,12 @@ function anestRender() {
 
 async function anestBootApp() {
   anestLoadFilters();
+  if(["localhost","127.0.0.1","[::1]"].includes(location.hostname)) {
+    document.querySelectorAll("[data-online-simulados]").forEach(link=>{
+      link.href="https://medhub-anestesio.vercel.app/app?acervo=simulados";
+    });
+    document.getElementById("exam-online-link").hidden=false;
+  }
 
   const [curriculum, questions, materials, exams] = await Promise.all([
     fetch("data/curriculum.json").then((r) => r.json()),

@@ -507,6 +507,7 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   margin: 0 0 1rem;
 }
 
+.home-simulados,
 .exam-import,
 .exam-session {
   display: flex;
@@ -515,6 +516,7 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   gap: 0.5rem 0.8rem;
   margin-bottom: 0.85rem;
 }
+.home-simulados[hidden],
 .exam-import[hidden] { display: none; }
 .exam-session h3, .exam-score { margin: 0; }
 

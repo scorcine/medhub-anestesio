@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=simulados">
+  <link rel="stylesheet" href="css/anestesio.css?v=simulados-r1">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -60,7 +60,7 @@
         <p class="sidebar-label">Conteúdo</p>
         <button type="button" class="side-link" data-panel="questoes">Questões</button>
         <a class="side-link side-link-a" href="?acervo=me1">Questões do ME1</a>
-        <button type="button" class="side-link" data-panel="provas">Provas na íntegra</button>
+        <button type="button" class="side-link side-link--cast" data-panel="provas"><span>Provas na íntegra</span><em>Simulados</em></button>
         <button type="button" class="side-link" data-panel="materiais">Materiais</button>
         <button type="button" class="side-link" data-panel="estudo">Estudo</button>
         <a class="side-link side-link-a" href="index.html">Página inicial</a>
@@ -146,6 +146,10 @@
             <article class="stat"><span>Pontos</span><strong id="stat-tracks">0</strong></article>
           </div>
           <div id="home-acervo"></div>
+          <div class="home-simulados" id="home-simulados" hidden>
+            <a class="btn btn-primary" data-online-simulados href="/app?acervo=simulados">Abrir simulados do ME1</a>
+            <span class="muted">Provas completas com gabarito comentado</span>
+          </div>
           <div class="topic-list" id="home-topics"></div>
         </section>
 
@@ -168,6 +172,7 @@
             <button type="button" class="btn btn-ghost">Abrir ZIP de simulados</button>
             <span class="muted" role="status">O arquivo fica neste navegador.</span>
           </div>
+          <p class="muted" id="exam-online-link" hidden><a data-online-simulados href="/app?acervo=simulados">Abrir os simulados no site publicado</a></p>
           <div id="exams-root"></div>
         </section>
 
@@ -192,6 +197,6 @@
   <script src="js/simulations.js?v=simulados-online"></script>
   <script src="js/exams.js?v=simulados-online"></script>
   <script src="js/materials.js"></script>
-  <script src="js/app.js?v=simulados"></script>
+  <script src="js/app.js?v=simulados-r1"></script>
 </body>
 </html>
