@@ -1,4 +1,4 @@
-// Banco pessoal: arquivos ficam no IndexedDB desta origem. Nenhum upload de conteúdo.
+// Acervo privado: leitura do servidor autenticado. Importações locais anteriores são preservadas.
 const AnestPrivate = (() => {
   const DB="medhub-anestesio-private-v1";
   const stores=["questions","materials","images"];
@@ -151,6 +151,7 @@ const AnestPrivate = (() => {
     return {questions,images,materials,errors};
   }
   async function openDocument(item){
+    if(item.remote) return AnestRemote.document(item);
     if(item.blob)return item.blob;
     if(!item.handle)throw Error("Arquivo indisponível");
     const handle=item.handle;
@@ -211,6 +212,65 @@ const AnestPrivate = (() => {
   }
   return {install,load,importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
+const AnestRemote = (() => {
+  let imageUrls=[], bank=null, status=null;
+  async function request(body) {
+    const response=await fetch("/api/acervo",{method:"POST",cache:"no-store",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!response.ok) {const e=Error(response.status===401?"Acesso privado necessário":response.status===404?"Arquivo ainda não disponível":"Falha no acervo remoto ("+response.status+")");e.status=response.status;throw e;}
+    return response;
+  }
+  async function login(token) { await request({action:"login",token});bank=null; }
+  async function fromLink() {
+    const token=new URLSearchParams(location.hash.slice(1)).get("access");
+    if(token) { history.replaceState(null,"",location.pathname+location.search); await login(token); }
+  }
+  async function get(name) {return (await request({name})).blob();}
+  async function load() {
+    if(bank)return bank;
+    await fromLink();
+    const zip=await get("me1-bank.zip");
+    const es=await AnestPrivate.entries(zip);
+    const main=es.find(e=>/(^|\/)ME1\.json$/.test(e.name));
+    if(!main)throw Error("Banco ME1 não encontrado");
+    const qs=AnestPrivate.convertQuestions(JSON.parse(await(await main.blob()).text()));
+    imageUrls.forEach(URL.revokeObjectURL);imageUrls=[];
+    const paths=new Set(qs.flatMap(q=>[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].map(i=>i.path)));
+    const pics=new Map();
+    for(const e of es)if(paths.has(e.name)){
+      const b=await e.blob(),type=/\.png$/i.test(e.name)?"image/png":/\.webp$/i.test(e.name)?"image/webp":"image/jpeg";
+      const url=URL.createObjectURL(b.slice(0,b.size,type));imageUrls.push(url);pics.set(e.name,url);
+    }
+    const pic=ref=>ref&&pics.has(ref.path)?{url:pics.get(ref.path),description:ref.description}:null;
+    const questions=qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
+    let catalog={materials:[],exams:[]};
+    try {catalog=await(await get("catalogo.json")).text().then(JSON.parse);}catch(e){if(e.status!==404)throw e;}
+    bank={questions,materials:catalog.materials||[],exams:catalog.exams||[]};
+    if(status)status.textContent=questions.length+" questões ME1 · "+bank.exams.length+" provas · "+bank.materials.length+" materiais disponíveis neste acervo.";
+    return bank;
+  }
+  let lastZip=null,lastEntries=null;
+  async function document(item) {
+    let b;
+    if(item.remote.endsWith(".zip")) {
+      if(lastZip!==item.remote){lastEntries=await AnestPrivate.entries(await get(item.remote));lastZip=item.remote;}
+      const e=lastEntries.find(x=>x.name===item.entry);if(!e)throw Error("Documento não encontrado");b=await e.blob();
+    } else b=await get(item.remote);
+    return b.slice(0,b.size,item.kind==="Planilha"?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/pdf");
+  }
+  function install(refresh) {
+    const panel=window.document.querySelector('[data-panel-view="questoes"]'),card=window.document.createElement("article");
+    card.className="material-card";
+    card.innerHTML='<h3>Meu acervo privado</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Acessar</button></form>';
+    panel.insertBefore(card,window.document.getElementById("questions-root"));
+    status=card.querySelector("[role=status]");
+    const form=card.querySelector("form");
+    form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await login(form.querySelector("input").value.trim());form.reset();form.hidden=true;await refresh();}catch(err){status.textContent=err.message;form.hidden=false;}finally{button.disabled=false;}};
+    return (err)=>{status.textContent=err.status===401?"Abra o link privado do seu acervo ou informe seu código de acesso.":err.message;form.hidden=err.status!==401;};
+  }
+  return {install,load,document};
+})();
+
 const ANEST_FILTER_KEY = "medhub-anestesio-filters-v1";
 
 const ANEST_CAST = {
@@ -512,15 +572,16 @@ async function anestBootApp() {
   anestState.exams = exams;
 
   const refresh = async () => {
-    const privateBank = await AnestPrivate.load();
-    anestState.questions = {...questions, items: [...(questions.items || []), ...privateBank.questions]};
-    anestState.materials = {...materials, items: [...(materials.items || []), ...privateBank.materials]};
+    const remote = await AnestRemote.load();
+    anestState.questions = {...questions, items: [...(questions.items || []), ...remote.questions]};
+    anestState.materials = {...materials, items: [...(materials.items || []), ...remote.materials]};
+    anestState.exams = {...exams, items: [...(exams.items || []), ...remote.exams]};
     anestRender();
   };
-  AnestPrivate.install(refresh);
+  const report=AnestRemote.install(refresh);
   try { await refresh(); } catch (err) {
     anestState.questions=questions; anestState.materials=materials;
-    document.getElementById("anest-private-status").textContent="Acervo local indisponível: "+err.message;
+    report(err);
   }
 
   document.querySelectorAll("[data-exam-area]").forEach((btn) => {
