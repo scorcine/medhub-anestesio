@@ -93,5 +93,9 @@ const AnestQuestions = (() => {
     filter();
     return {total:items.length,answered:countAnswered()};
   }
-  return {mount,loadProgress,isGradable};
+  function selectPoint(point) {
+    selectedPoint=point;
+    if(point!=="all") selectedYear="all";
+  }
+  return {mount,loadProgress,isGradable,selectPoint};
 })();

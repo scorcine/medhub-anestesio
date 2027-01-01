@@ -209,38 +209,32 @@ const AnestPrivate = (() => {
     const panel=document.querySelector('[data-panel-view="questoes"]');
     const card=document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Acervo neste navegador</h3><p class="muted">Os arquivos não são enviados ao servidor. Para os PDFs P1 a P19, escolha o destino ME1 / R1 abaixo.</p><label>Destino <select><option value="geral">Acervo geral</option><option value="me1">Questões do ME1 / R1 (P1 a P19)</option></select></label> <input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button> <button type="button" class="btn btn-ghost" id="anest-private-link">Vincular arquivos do computador</button><p class="muted">Se vincular os arquivos, mantenha os originais na mesma pasta.</p><p class="muted" role="status" id="anest-local-status">Selecione um ou vários arquivos.</p>';
-    panel.insertBefore(card,document.getElementById("questions-root"));
-    const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]"),destination=card.querySelector("select");
+    card.innerHTML='<h3>Acervo neste navegador</h3><p class="muted">Os arquivos importados aqui não são enviados ao servidor.</p><input type="file" id="anest-private-files" accept=".zip,.pdf,.json,.xlsx" multiple hidden><button type="button" class="btn btn-primary" id="anest-private-import">Importar arquivos de estudo</button> <button type="button" class="btn btn-ghost" id="anest-private-link">Vincular arquivos do computador</button><p class="muted">Se vincular os arquivos, mantenha os originais na mesma pasta.</p><p class="muted" role="status" id="anest-local-status">Selecione um ou vários arquivos.</p>';
+    panel.append(card);
+    const input=card.querySelector("input"),btn=card.querySelector("button"),status=card.querySelector("[role=status]");
     const linkBtn=card.querySelector("#anest-private-link");
     if(!("showOpenFilePicker" in window)) linkBtn.hidden=true;
     const summarize=result=>result.questions+" questões, "+result.images+" imagens e "+result.materials+" arquivos processados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Concluído.");
-    const busy=value=>{btn.disabled=value;linkBtn.disabled=value;destination.disabled=value;};
-    const finish=async(result,me1)=>{
+    const busy=value=>{btn.disabled=value;linkBtn.disabled=value;};
+    const finish=async result=>{
       await onRefresh();
-      if(me1&&result.materials&&anestState.panel==="questoes") anestSetArea("r1","questoes");
-      status.textContent=me1?result.materials+" PDF(s) do ME1 processados. "+(result.errors.length?"Avisos: "+result.errors.join(" | "):"Veja Questões por tema (PDF)."):summarize(result);
+      status.textContent=summarize(result);
     };
     linkBtn.onclick=async()=>{
-      const me1=destination.value==="me1";
       busy(true);
       try{
-        const result=await linkFiles(t=>status.textContent=t,me1);
-        await finish(result,me1);
+        const result=await linkFiles(t=>status.textContent=t);
+        await finish(result);
       }catch(e){status.textContent=e.name==="AbortError"?"Seleção cancelada.":"Não foi possível vincular: "+(e.message||e.name);}
       finally{busy(false);}
     };
-    btn.onclick=()=>{
-      input.accept=destination.value==="me1"?".pdf":".zip,.pdf,.json,.xlsx";
-      input.click();
-    };
+    btn.onclick=()=>input.click();
     input.onchange=async()=>{
       const files=[...input.files];if(!files.length)return;
-      const me1=destination.value==="me1";
       busy(true);
       try{
-        const result=await importFiles(files,t=>{status.textContent=t;},me1);
-        await finish(result,me1);
+        const result=await importFiles(files,t=>{status.textContent=t;});
+        await finish(result);
       }catch(e){status.textContent="Falha: "+(e.message||e.name||"armazenamento indisponível");}
       finally{busy(false);input.value="";}
     };
@@ -253,7 +247,7 @@ const AnestPrivate = (() => {
   return {install,load,importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
 const AnestRemote = (() => {
-  let imageUrls=[], bank=null, status=null;
+  let imageUrls=[], bank=null, card, status, form, open, retry, phase="loading";
   async function request(body) {
     const response=await fetch("/api/acervo",{method:"POST",cache:"no-store",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -320,6 +314,7 @@ const AnestRemote = (() => {
     ].filter(Boolean).join(" · ");
     if(status)status.textContent=(details||"O banco interativo do ME1 está em preparação.")+
       (legacyUnavailable?" O acervo online anterior está indisponível.":"");
+    phase="ready";
     return bank;
   }
   let lastZip=null,lastEntries=null;
@@ -332,21 +327,70 @@ const AnestRemote = (() => {
     return b.slice(0,b.size,item.kind==="Planilha"?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/pdf");
   }
   function install(refresh) {
-    const panel=window.document.querySelector('[data-panel-view="questoes"]'),card=window.document.createElement("article");
-    card.className="material-card";
-    card.innerHTML='<h3>Acervo online · Questões do ME1</h3><p class="muted"><a href="?acervo=me1">Abrir na trilha do ME1</a></p><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Desbloquear acervo</button></form>';
-    panel.insertBefore(card,window.document.getElementById("questions-root"));
+    const panel=window.document.querySelector('[data-panel-view="questoes"]');
+    card=window.document.createElement("article");
+    card.className="material-card me1-access";
+    card.innerHTML='<h3>Acervo online · Questões do ME1</h3><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required></label> <button class="btn btn-primary">Desbloquear acervo</button></form><button type="button" class="btn btn-primary" data-me1-open hidden>Responder questões do ME1</button><button type="button" class="btn btn-ghost" data-me1-retry hidden>Tentar novamente</button>';
+    if(["localhost","127.0.0.1","[::1]"].includes(location.hostname)) {
+      const online=window.document.createElement("a");
+      online.href="https://medhub-anestesio.vercel.app/app?acervo=me1";
+      online.textContent="Abrir o acervo no site publicado";
+      const line=window.document.createElement("p");
+      line.className="muted";
+      line.append(online);
+      card.append(line);
+    }
     const pdfSection=window.document.createElement("section");
     pdfSection.id="anest-question-pdfs";
     pdfSection.hidden=true;
     pdfSection.innerHTML='<h2>Questões por tema (PDF)</h2><p class="muted">Abra o PDF para estudar as questões da trilha com as figuras do documento.</p><div id="anest-question-pdfs-root"></div>';
     panel.append(pdfSection);
     status=card.querySelector("[role=status]");
-    const form=card.querySelector("form");
-    form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await login(form.querySelector("input").value.trim());form.reset();form.hidden=true;await refresh();}catch(err){status.textContent=err.message;form.hidden=false;}finally{button.disabled=false;}};
-    return (err)=>{status.textContent=err.status===401?"Informe seu código de acesso para abrir o banco de questões.":err.message;form.hidden=err.status!==401;};
+    form=card.querySelector("form");
+    open=card.querySelector("[data-me1-open]");
+    retry=card.querySelector("[data-me1-retry]");
+    open.onclick=()=>anestSetArea("r1","questoes");
+    function report(err) {
+      phase=err.status===401?"locked":"error";
+      status.textContent=err.message==="Código de acesso inválido."?err.message:phase==="locked"?
+        "Informe seu código para desbloquear as questões do ME1 neste navegador.":
+        "Não foi possível carregar o acervo online. Tente novamente.";
+      anestRender();
+    }
+    async function reload() {
+      phase="loading";
+      status.textContent="Carregando seu acervo…";
+      anestRender();
+      await refresh().catch(report);
+    }
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const button=form.querySelector("button"), input=form.querySelector("input");
+      button.disabled=true;
+      try {
+        await login(input.value.trim());
+        form.reset();
+        await reload();
+        if(!open.hidden) open.focus();
+        else if(phase==="ready") window.document.querySelector("#questions-root select")?.focus({preventScroll:true});
+      } catch(err) {
+        report(err);
+        if(phase==="locked") input.focus();
+      } finally { button.disabled=false; }
+    };
+    retry.onclick=reload;
+    place();
+    return report;
   }
-  return {install,load,document};
+  function place() {
+    const home=anestState.panel==="hoje"&&anestShowsMe1();
+    const slot=window.document.getElementById(home?"home-acervo":"questions-acervo");
+    if(card.parentElement!==slot) slot.append(card);
+    form.hidden=phase!=="locked";
+    retry.hidden=phase!=="error";
+    open.hidden=!home||phase!=="ready"||!bank?.questions.length;
+  }
+  return {install,load,document,place,phase:()=>phase};
 })();
 
 const ANEST_FILTER_KEY = "medhub-anestesio-filters-v1";
@@ -414,6 +458,16 @@ function anestFilters() {
   };
 }
 
+function anestMatches(item, filters) {
+  return (filters.year==="all"||item.year===filters.year) &&
+    (filters.exam==="all"||item.exam===filters.exam||item.exam==="ambos") &&
+    (filters.topic==="all"||item.topic===filters.topic);
+}
+
+function anestShowsMe1() {
+  return anestState.exam==="all" && (anestState.year==="r1" || anestState.year==="all");
+}
+
 function anestCurrentArea() {
   if (anestState.exam === "tea" || anestState.exam === "tsa") return anestState.exam;
   if (["r1", "r2", "r3"].includes(anestState.year)) return anestState.year;
@@ -442,9 +496,12 @@ function anestOpenSidebar() {
   if (backdrop) backdrop.hidden = false;
 }
 
-function anestSetPanel(panel) {
+function anestSetPanel(panel, point="all") {
   anestState.panel = panel;
-  if (panel === "questoes") anestState.topic = "all";
+  if (panel === "questoes") {
+    anestState.topic = "all";
+    AnestQuestions.selectPoint(point);
+  }
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-panel") === panel);
   });
@@ -569,32 +626,43 @@ function anestRenderEntry() {
 }
 
 function anestRenderHome() {
-  const questions = (anestState.questions.items || []).filter(AnestQuestions.isGradable);
-  const materials = anestState.materials.items || [];
+  const filters = {...anestFilters(), topic:"all"};
+  const questions = (anestState.questions.items || []).filter(item=>anestMatches(item,filters));
+  const materials = (anestState.materials.items || []).filter(item=>anestMatches(item,filters));
   const progress = AnestQuestions.loadProgress();
-  const answered = questions.filter((item) => progress[item.id] != null).length;
+  const answered = questions.filter(item=>AnestQuestions.isGradable(item)&&progress[item.id]!=null).length;
+  const pending = !questions.length && anestShowsMe1() && AnestRemote.phase()!=="ready";
+  const counts = new Map();
+  for(const item of questions) counts.set(item.topic,(counts.get(item.topic)||0)+1);
 
-  document.getElementById("stat-questions").textContent = String(questions.length);
+  document.getElementById("stat-questions").textContent = pending?"—":String(questions.length);
   document.getElementById("stat-materials").textContent = String(materials.length);
-  document.getElementById("stat-answered").textContent = String(answered);
+  document.getElementById("stat-answered").textContent = pending?"—":String(answered);
   const topics = anestVisibleTopics();
   document.getElementById("stat-tracks").textContent = String(topics.length);
   const statLabel = document.querySelector("#stat-tracks")?.previousElementSibling;
   if (statLabel) statLabel.textContent = "Pontos";
 
   const list = document.getElementById("home-topics");
-  list.innerHTML = topics.map((topic) => `
-    <button type="button" class="topic-item topic-folder" data-topic="${topic.id}">
+  list.innerHTML = topics.map((topic) => {
+    const count = counts.get(topic.id)||0;
+    return `<div class="topic-item topic-row">
+    <button type="button" class="topic-folder topic-main" data-topic="${topic.id}">
       <div>
         <strong>${topic.point ? `Ponto ${topic.point} · ` : ""}${topic.title}</strong>
-        <div class="muted">${topic.detail || "Pastinha pronta para o material deste ponto."}</div>
+        <div class="muted">${count ? `${count} ${count===1?"questão interativa":"questões interativas"} · Abrir materiais` : topic.detail || "Pastinha pronta para o material deste ponto."}</div>
       </div>
       <span class="badge">${topic.track}</span>
     </button>
-  `).join("");
+    ${count ? `<button type="button" class="btn btn-ghost" data-study-topic="${topic.id}" aria-label="Responder questões do ${topic.point ? `Ponto ${topic.point}` : topic.track}">Responder questões</button>` : ""}
+    </div>`;
+  }).join("");
 
   list.querySelectorAll("[data-topic]").forEach((btn) => {
     btn.addEventListener("click", () => anestOpenFolder(btn.getAttribute("data-topic")));
+  });
+  list.querySelectorAll("[data-study-topic]").forEach((btn)=>{
+    btn.addEventListener("click",()=>anestSetPanel("questoes",btn.dataset.studyTopic));
   });
 }
 
@@ -625,12 +693,13 @@ function anestRender() {
   anestRenderHome();
   anestRenderTracks();
   anestRenderExamFilters();
+  AnestRemote.place();
   const f=anestFilters(), qRoot=document.getElementById("questions-root");
-  const qMatch=x=>(f.year==="all"||x.year===f.year)&&(f.exam==="all"||x.exam===f.exam||x.exam==="ambos")&&(f.topic==="all"||x.topic===f.topic);
+  const qMatch=x=>anestMatches(x,f);
   const pdfs=(anestState.materials.items||[]).filter(x=>x.kind==="PDF"&&(x.questionPdf||String(x.summary).includes("Questões por tema"))&&qMatch(x));
   const interactive=(anestState.questions.items||[]).some(qMatch);
   AnestQuestions.mount(qRoot,anestState.questions,f);
-  qRoot.hidden=!interactive&&pdfs.length>0;
+  qRoot.hidden=!interactive&&(pdfs.length>0 || (anestShowsMe1()&&AnestRemote.phase()!=="ready"));
   const pdfSection=document.getElementById("anest-question-pdfs");
   if(pdfSection){
     pdfSection.hidden=pdfs.length===0;
@@ -666,8 +735,8 @@ async function anestBootApp() {
     )).values()]
   });
   const assignBanks = () => {
-    anestState.questions = merge(questions, remote.questions, local.questions);
-    anestState.materials = merge(materials, remote.materials, local.materials);
+    anestState.questions = merge(questions, local.questions, remote.questions);
+    anestState.materials = merge(materials, remote.materials, local.materials.filter(item=>!(item.year==="r1"&&item.questionPdf)));
     anestState.exams = merge(exams, remote.exams);
   };
   const refreshLocal = async () => {
