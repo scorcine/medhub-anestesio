@@ -9,6 +9,7 @@
     "@vercel/blob": "3.0.1"
   },
   "devDependencies": {
+    "fflate": "0.8.4",
     "pdfjs-dist": "6.5.438"
   }
 }

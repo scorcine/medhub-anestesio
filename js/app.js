@@ -91,10 +91,14 @@ const AnestPrivate = (() => {
     return data.questoes.map(q=>{
       const year=String(q.nivel||"").toLowerCase().replace("me","r");
       if(!["r1","r2","r3","tea","tsa"].includes(year)||!q.id||typeof q.enunciado!=="string"||!Array.isArray(q.alternativas)) throw Error("Questão inválida: "+String(q.id));
-      const answer=q.alternativas.findIndex(a=>a.id===q.gabarito);
-      if(answer<0||q.alternativas.some(a=>typeof a.texto!=="string")) throw Error("Gabarito ou alternativas inválidas: "+q.id);
+      const noKey=q.gabarito===null&&q.habilitada_para_simulado===false;
+      if(q.alternativas.length<2||q.alternativas.some(a=>typeof a?.texto!=="string")) throw Error("Alternativas inválidas: "+q.id);
+      const answer=q.gabarito==null?-1:q.alternativas.findIndex(a=>a.id===q.gabarito);
+      if(!noKey&&answer<0) throw Error("Gabarito inválido: "+q.id);
       const p=Number(q.ponto), examYear=q.origem?.ano_prova;
-      return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),enabled:q.habilitada_para_simulado===true,figureRefs:(q.imagens||[]).filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>a.imagem?{path:a.imagem,description:"Figura da alternativa "+a.id}:null),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
+      return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,
+        hint:q.como_pensar,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),references:Array.isArray(q.referencias)?q.referencias:[],
+        enabled:q.habilitada_para_simulado===true,figureRefs:(q.imagens||[]).filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>a.imagem?{path:a.imagem,description:"Figura da alternativa "+a.id}:null),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
     });
   }
   async function importFiles(files, report, me1=false){
@@ -565,7 +569,7 @@ function anestRenderEntry() {
 }
 
 function anestRenderHome() {
-  const questions = anestState.questions.items || [];
+  const questions = (anestState.questions.items || []).filter(AnestQuestions.isGradable);
   const materials = anestState.materials.items || [];
   const progress = AnestQuestions.loadProgress();
   const answered = questions.filter((item) => progress[item.id] != null).length;
