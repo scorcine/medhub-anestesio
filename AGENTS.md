@@ -13,9 +13,9 @@ Você é o agente deste repositório: **MedHub-Anestesio**, app de banco de ques
 | Path | Função |
 |------|--------|
 | `index.html` | Landing |
-| `app.html` | Área de estudo (Hoje / Questões / Materiais / Estudo) |
+| `app.html` | Área de estudo com barra lateral (Entrada / Hoje / Questões / Materiais / Estudo) |
 | `css/anestesio.css` | Design system MedHub + identidade de anestesiologia |
-| `js/app.js` | Shell: abas, filtros e progresso |
+| `js/app.js` | Shell: barra lateral, entrada, filtros e progresso |
 | `js/questions.js` | Banco de questões |
 | `js/materials.js` | Materiais de estudo |
 | `data/*.json` | Currículo, questões e materiais |
