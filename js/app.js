@@ -124,7 +124,7 @@ function anestCastPortrait(id) {
     tea: "Caricatura do TEA na hora do crachá",
     tsa: "Caricatura do TSA em modo chefão"
   };
-  return `<img class="cast-face" src="/assets/cast-${id}.jpg" alt="${labels[id] || "Caricatura MedHub-Anestesio"}" width="320" height="320">`;
+  return `<img class="cast-face" src="/assets/cast-${id}.jpg?v=c2" alt="${labels[id] || "Caricatura MedHub-Anestesio"}" width="320" height="320">`;
 }
 
 function anestRenderChrome() {
