@@ -39,3 +39,5 @@ Abre em `http://localhost:4174`.
 O banco e os materiais entram quando os arquivos forem enviados. Cada ponto já tem pastinha em `materiais/r1`, `materiais/r2` e `materiais/r3`.
 
 Para estudar PDFs do ME1 sem armazená-los no Vercel, abra **Questões → Acervo neste navegador**, selecione **Questões do ME1 / R1 (P1 a P19)** e escolha **Vincular arquivos do computador** ou **Importar arquivos de estudo**. Selecione os PDFs `P1.pdf` a `P19.pdf`: eles aparecem em **Questões por tema (PDF)**, no ponto correspondente. O vínculo usa o arquivo original ao abrir; a importação guarda uma cópia no navegador. Nenhuma das opções envia os PDFs ao servidor.
+
+O acervo **online** do ME1 lê o banco privado `me1-questoes.zip`, com `ME1.json` e as figuras referenciadas pelas questões. Para extrair um rascunho dos PDFs, execute `node scripts/extrair-me1.mjs <pasta-dos-pdfs> <pasta-privada-de-saída>` após `npm ci`. O rascunho não é publicado: conserva a numeração e a página de origem, sinaliza figuras para conferir e deixa o gabarito em branco. O arquivo `ME1.json` entregue ao app deve conter o gabarito de cada questão incluída.

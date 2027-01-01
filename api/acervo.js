@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));
   if (!valid(cookie?.slice(COOKIE.length+1))) return res.status(401).json({error:'Acesso privado necessário'});
   const name=body.name;
-  const me1=typeof name==='string' && /^me1-(?:p(?:0[1-9]|1[0-9])\.pdf|catalogo\.json)$/.test(name);
+  const me1=name==='me1-questoes.zip';
   if (!me1 && (typeof name!=='string'|| !/^(me1-bank\.zip|catalogo\.json|[a-f0-9]{24}\.(pdf|xlsx)|lote-[0-9]+\.zip)$/.test(name))) return res.status(400).json({error:'Arquivo inválido'});
   try {
     let stream;

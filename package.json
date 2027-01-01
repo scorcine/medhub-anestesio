@@ -7,5 +7,8 @@
   },
   "dependencies": {
     "@vercel/blob": "3.0.1"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "6.5.438"
   }
 }

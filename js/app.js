@@ -289,8 +289,7 @@ const AnestRemote = (() => {
   async function load() {
     if(bank)return bank;
     await fromLink();
-    const me1File=await optional("me1-catalogo.json");
-    const me1=me1File?JSON.parse(await me1File.text()):{};
+    const me1File=await optional("me1-questoes.zip");
     let legacyUnavailable=false;
     const legacy=async(name,read,fallback)=>{
       try {
@@ -304,17 +303,18 @@ const AnestRemote = (() => {
     };
     const [catalog,questions]=await Promise.all([
       legacy("catalogo.json",async file=>JSON.parse(await file.text()),{}),
-      legacy("me1-bank.zip",readQuestions,[])
+      me1File?readQuestions(me1File):legacy("me1-bank.zip",readQuestions,[])
     ]);
-    bank={questions,materials:[...(catalog.materials||[]),...(me1.materials||[])],exams:catalog.exams||[]};
-    const pdfCount=bank.materials.filter(item=>item.questionPdf||(item.kind==="PDF"&&String(item.summary).includes("Questões por tema"))).length;
+    const materials=(catalog.materials||[]).filter(item=>
+      !(item.year==="r1"&&item.kind==="PDF"&&(item.questionPdf||String(item.summary).includes("Questões por tema")))
+    );
+    bank={questions,materials,exams:catalog.exams||[]};
     const details=[
       questions.length?questions.length+" questões interativas":null,
-      pdfCount?pdfCount+" cadernos de questões em PDF":null,
       bank.exams.length?bank.exams.length+" provas":null,
-      bank.materials.length>pdfCount?(bank.materials.length-pdfCount)+" materiais":null
+      bank.materials.length?bank.materials.length+" materiais":null
     ].filter(Boolean).join(" · ");
-    if(status)status.textContent=(details||"Nenhum arquivo disponível no acervo online.")+
+    if(status)status.textContent=(details||"O banco interativo do ME1 está em preparação.")+
       (legacyUnavailable?" O acervo online anterior está indisponível.":"");
     return bank;
   }
@@ -330,7 +330,7 @@ const AnestRemote = (() => {
   function install(refresh) {
     const panel=window.document.querySelector('[data-panel-view="questoes"]'),card=window.document.createElement("article");
     card.className="material-card";
-    card.innerHTML='<h3>Acervo online · Cadernos do ME1</h3><p class="muted">Os cadernos em PDF do R1 ficam neste acervo. <a href="?acervo=me1">Abrir na trilha do ME1</a></p><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Desbloquear acervo</button></form>';
+    card.innerHTML='<h3>Acervo online · Questões do ME1</h3><p class="muted"><a href="?acervo=me1">Abrir na trilha do ME1</a></p><p class="muted" role="status" id="anest-private-status">Carregando seu acervo…</p><form id="anest-access-form" hidden><label>Código de acesso <input type="password" autocomplete="current-password" required style="max-width:100%"></label> <button class="btn btn-primary">Desbloquear acervo</button></form>';
     panel.insertBefore(card,window.document.getElementById("questions-root"));
     const pdfSection=window.document.createElement("section");
     pdfSection.id="anest-question-pdfs";
@@ -340,7 +340,7 @@ const AnestRemote = (() => {
     status=card.querySelector("[role=status]");
     const form=card.querySelector("form");
     form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await login(form.querySelector("input").value.trim());form.reset();form.hidden=true;await refresh();}catch(err){status.textContent=err.message;form.hidden=false;}finally{button.disabled=false;}};
-    return (err)=>{status.textContent=err.status===401?"Informe seu código de acesso para ver os cadernos.":err.message;form.hidden=err.status!==401;};
+    return (err)=>{status.textContent=err.status===401?"Informe seu código de acesso para abrir o banco de questões.":err.message;form.hidden=err.status!==401;};
   }
   return {install,load,document};
 })();
