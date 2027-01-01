@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=quiz-limpo">
+  <link rel="stylesheet" href="css/anestesio.css?v=simulados">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -155,8 +155,6 @@
         </section>
 
         <section data-panel-view="provas" class="hidden">
-          <h2>Provas na íntegra</h2>
-          <p class="lead">Filtre por ME1, ME2, ME3, TEA ou TSA.</p>
           <div class="exam-filters" id="exam-filters" role="toolbar" aria-label="Filtro das provas na íntegra">
             <button type="button" class="chip" data-exam-area="all" aria-pressed="true">Todas</button>
             <button type="button" class="chip" data-exam-area="me1" aria-pressed="false">ME1</button>
@@ -164,6 +162,11 @@
             <button type="button" class="chip" data-exam-area="me3" aria-pressed="false">ME3</button>
             <button type="button" class="chip" data-exam-area="tea" aria-pressed="false">TEA</button>
             <button type="button" class="chip" data-exam-area="tsa" aria-pressed="false">TSA</button>
+          </div>
+          <div class="exam-import" id="exam-import">
+            <input type="file" accept=".zip,application/zip" hidden>
+            <button type="button" class="btn btn-ghost">Abrir ZIP de simulados</button>
+            <span class="muted" role="status">O arquivo fica neste navegador.</span>
           </div>
           <div id="exams-root"></div>
         </section>
@@ -185,9 +188,10 @@
 
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>
-  <script src="js/questions.js?v=quiz-limpo"></script>
-  <script src="js/exams.js"></script>
+  <script src="js/questions.js?v=simulados"></script>
+  <script src="js/simulations.js?v=simulados"></script>
+  <script src="js/exams.js?v=simulados"></script>
   <script src="js/materials.js"></script>
-  <script src="js/app.js?v=quiz-limpo"></script>
+  <script src="js/app.js?v=simulados"></script>
 </body>
 </html>

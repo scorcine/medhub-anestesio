@@ -46,7 +46,7 @@ const AnestPrivate = (() => {
       p+=46+n+x+c;
       if(name.endsWith("/")||name.includes("__MACOSX/")) continue;
       if((flags&1)||size>250*1024*1024||start+30>file.size) throw Error("Arquivo protegido ou maior que 250 MB: "+name);
-      result.push({name,size,async blob(){
+      result.push({name,size,async blob(limit=size){
         const header=new DataView(await file.slice(start,start+30).arrayBuffer());
         if(header.getUint32(0,true)!==0x04034b50) throw Error("Entrada ZIP inválida");
         const from=start+30+header.getUint16(26,true)+header.getUint16(28,true);
@@ -54,7 +54,15 @@ const AnestPrivate = (() => {
         const part=file.slice(from,from+compressed);
         let output;
         if(method===0) output=part;
-        else if(method===8) output=await new Response(part.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+        else if(method===8) {
+          let extracted=0;
+          const cap=new TransformStream({transform(chunk,controller){
+            extracted+=chunk.byteLength;
+            if(extracted>Math.min(size,limit)) throw Error("Tamanho ZIP incorreto: "+name);
+            controller.enqueue(chunk);
+          }});
+          output=await new Response(part.stream().pipeThrough(new DecompressionStream("deflate-raw")).pipeThrough(cap)).blob();
+        }
         else throw Error("Compressão ZIP não suportada");
         if(output.size!==size) throw Error("Tamanho ZIP incorreto: "+name);
         return output;
@@ -411,6 +419,7 @@ function anestOpenSidebar() {
 }
 
 function anestSetPanel(panel, point="all") {
+  if(anestState.panel==="provas"&&panel!=="provas") AnestExams.exit();
   anestState.panel = panel;
   if (panel === "questoes") {
     anestState.topic = "all";
@@ -658,6 +667,7 @@ async function anestBootApp() {
     anestRender();
   };
   const reportRemote = AnestRemote.install(refreshRemote);
+  AnestExams.install(document.getElementById("exams-root"),()=>anestState.exams,()=>anestState.examArea);
 
   document.querySelectorAll("[data-exam-area]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -681,7 +691,11 @@ async function anestBootApp() {
   document.getElementById("sidebar-backdrop")?.addEventListener("click", anestCloseSidebar);
 
   assignBanks();
-  if (new URLSearchParams(location.search).get("acervo") === "me1") {
+  const collection=new URLSearchParams(location.search).get("acervo");
+  if(collection==="simulados") {
+    anestState.examArea="me1";
+    anestSetPanel("provas");
+  } else if (collection === "me1") {
     anestSetArea("r1", "questoes");
   } else {
     anestSetPanel("entrada");

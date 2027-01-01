@@ -507,6 +507,17 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   margin: 0 0 1rem;
 }
 
+.exam-import,
+.exam-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-bottom: 0.85rem;
+}
+.exam-import[hidden] { display: none; }
+.exam-session h3, .exam-score { margin: 0; }
+
 .exam-card {
   background: var(--panel);
   border: 1px solid var(--line);
