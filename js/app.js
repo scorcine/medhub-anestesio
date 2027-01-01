@@ -246,9 +246,11 @@ const anestState = {
   year: "all",
   exam: "all",
   topic: "all",
+  examArea: "all",
   curriculum: null,
   questions: { items: [] },
-  materials: { items: [] }
+  materials: { items: [] },
+  exams: { items: [] }
 };
 
 function anestLoadFilters() {
@@ -359,6 +361,7 @@ function anestRenderChrome() {
     entrada: ["Entrada", "Escolha a sala e entre no estudo"],
     hoje: ["Painel de hoje", "Pontos da sala escolhida"],
     questoes: ["Questões", "Banco da sala escolhida"],
+    provas: ["Provas na íntegra", "ME1, ME2, ME3, TEA e TSA"],
     materiais: ["Materiais", "Apoio da sala escolhida"],
     estudo: ["Estudo", "Áreas da residência e das provas"]
   };
@@ -472,12 +475,20 @@ function anestRenderTracks() {
   });
 }
 
+function anestRenderExamFilters() {
+  document.querySelectorAll("[data-exam-area]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-exam-area") === anestState.examArea ? "true" : "false");
+  });
+}
+
 function anestRender() {
   anestRenderChrome();
   anestRenderEntry();
   anestRenderHome();
   anestRenderTracks();
+  anestRenderExamFilters();
   AnestQuestions.mount(document.getElementById("questions-root"), anestState.questions, anestFilters());
+  AnestExams.mount(document.getElementById("exams-root"), anestState.exams, anestState.examArea);
   AnestMaterials.mount(
     document.getElementById("materials-root"),
     anestState.materials,
@@ -490,13 +501,16 @@ function anestRender() {
 async function anestBootApp() {
   anestLoadFilters();
 
-  const [curriculum, questions, materials] = await Promise.all([
+  const [curriculum, questions, materials, exams] = await Promise.all([
     fetch("data/curriculum.json").then((r) => r.json()),
     fetch("data/questions.json").then((r) => r.json()),
-    fetch("data/materials.json").then((r) => r.json())
+    fetch("data/materials.json").then((r) => r.json()),
+    fetch("data/exams.json").then((r) => r.json())
   ]);
 
   anestState.curriculum = curriculum;
+  anestState.exams = exams;
+
   const refresh = async () => {
     const privateBank = await AnestPrivate.load();
     anestState.questions = {...questions, items: [...(questions.items || []), ...privateBank.questions]};
@@ -508,6 +522,13 @@ async function anestBootApp() {
     anestState.questions=questions; anestState.materials=materials;
     document.getElementById("anest-private-status").textContent="Acervo local indisponível: "+err.message;
   }
+
+  document.querySelectorAll("[data-exam-area]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      anestState.examArea = btn.getAttribute("data-exam-area") || "all";
+      anestRender();
+    });
+  });
 
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.addEventListener("click", () => anestSetPanel(btn.getAttribute("data-panel")));

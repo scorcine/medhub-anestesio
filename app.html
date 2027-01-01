@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=or14">
+  <link rel="stylesheet" href="css/anestesio.css?v=or15">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -59,6 +59,7 @@
 
         <p class="sidebar-label">Conteúdo</p>
         <button type="button" class="side-link" data-panel="questoes">Questões</button>
+        <button type="button" class="side-link" data-panel="provas">Provas na íntegra</button>
         <button type="button" class="side-link" data-panel="materiais">Materiais</button>
         <button type="button" class="side-link" data-panel="estudo">Estudo</button>
         <a class="side-link side-link-a" href="index.html">Página inicial</a>
@@ -152,6 +153,20 @@
           <div id="questions-root"></div>
         </section>
 
+        <section data-panel-view="provas" class="hidden">
+          <h2>Provas na íntegra</h2>
+          <p class="lead">Filtre por ME1, ME2, ME3, TEA ou TSA.</p>
+          <div class="exam-filters" id="exam-filters" role="toolbar" aria-label="Filtro das provas na íntegra">
+            <button type="button" class="chip" data-exam-area="all" aria-pressed="true">Todas</button>
+            <button type="button" class="chip" data-exam-area="me1" aria-pressed="false">ME1</button>
+            <button type="button" class="chip" data-exam-area="me2" aria-pressed="false">ME2</button>
+            <button type="button" class="chip" data-exam-area="me3" aria-pressed="false">ME3</button>
+            <button type="button" class="chip" data-exam-area="tea" aria-pressed="false">TEA</button>
+            <button type="button" class="chip" data-exam-area="tsa" aria-pressed="false">TSA</button>
+          </div>
+          <div id="exams-root"></div>
+        </section>
+
         <section data-panel-view="materiais" class="hidden">
           <h2>Materiais de estudo</h2>
           <p class="lead">Cada ponto do ano escolhido tem a sua pastinha. O material entra nela quando for enviado.</p>
@@ -170,6 +185,7 @@
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/questions.js"></script>
+  <script src="js/exams.js"></script>
   <script src="js/materials.js"></script>
   <script src="js/app.js"></script>
 </body>

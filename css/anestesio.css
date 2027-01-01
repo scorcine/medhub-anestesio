@@ -500,6 +500,21 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   color: #f4fffd;
 }
 
+.exam-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+}
+
+.exam-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.05rem;
+  margin-bottom: 0.75rem;
+}
+
 .stats-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
