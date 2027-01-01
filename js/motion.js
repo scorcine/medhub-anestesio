@@ -1,5 +1,3 @@
-const ANEST_MASCOT_SEEN_KEY = "medhub-anestesio-mascot-welcome-v1";
-
 const ANEST_MOCK_FRAMES = [
   {
     title: "Painel de hoje · R1",
@@ -85,51 +83,8 @@ function anestPulseVitals() {
   }, 1800);
 }
 
-function anestOpenMascot() {
-  const modal = document.getElementById("mascot-modal");
-  const video = document.getElementById("mascot-video");
-  if (!modal) return;
-  modal.hidden = false;
-  if (video) {
-    video.currentTime = 0;
-    video.play().catch(() => {});
-  }
-}
-
-function anestCloseMascot() {
-  const modal = document.getElementById("mascot-modal");
-  const video = document.getElementById("mascot-video");
-  if (!modal) return;
-  modal.hidden = true;
-  if (video) video.pause();
-  try {
-    localStorage.setItem(ANEST_MASCOT_SEEN_KEY, "1");
-  } catch (e) {}
-}
-
-function anestBootMascot() {
-  const dock = document.getElementById("mascot-dock");
-  const modal = document.getElementById("mascot-modal");
-  if (!modal) return;
-
-  if (dock) dock.addEventListener("click", anestOpenMascot);
-  modal.querySelectorAll("[data-mascot-close]").forEach((el) => {
-    el.addEventListener("click", anestCloseMascot);
-  });
-
-  let seen = false;
-  try {
-    seen = localStorage.getItem(ANEST_MASCOT_SEEN_KEY) === "1";
-  } catch (e) {}
-
-  if (!seen && document.body.classList.contains("landing-body")) {
-    window.setTimeout(anestOpenMascot, 900);
-  }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
   anestRevealOnScroll();
   anestCycleMock();
   anestPulseVitals();
-  anestBootMascot();
 });

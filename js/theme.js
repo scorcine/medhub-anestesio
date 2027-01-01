@@ -3,7 +3,7 @@ const ANEST_THEME_KEY = "medhub-anestesio-theme";
 function anestGetTheme() {
   const saved = localStorage.getItem(ANEST_THEME_KEY);
   if (saved === "dark" || saved === "light") return saved;
-  return "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function anestApplyTheme(theme) {

@@ -1,19 +1,22 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Estudar — MedHub-Anestesio</title>
-  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/mascote.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/mascote.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0f8f8b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MedHub-Anestesio">
   <script>
     (function () {
       try {
         var t = localStorage.getItem("medhub-anestesio-theme");
-        if (t !== "dark" && t !== "light") t = "dark";
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
         document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     })();
@@ -21,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=tech2">
+  <link rel="stylesheet" href="css/anestesio.css?v=id2">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -32,7 +35,7 @@
   <div class="stage-top stage-top--app">
     <div class="wrap app-bar">
       <a class="brand" href="index.html" aria-label="MedHub-Anestesio">
-        <img class="brand-logo" src="/assets/logo.svg" alt="" width="48" height="48">
+        <img class="brand-logo" src="/assets/mascote.png" alt="" width="48" height="48">
         <span class="brand-name">
           <strong>MedHub-Anestesio</strong>
           <span>Área de estudo</span>
@@ -76,9 +79,7 @@
           <h2>Painel de hoje</h2>
           <p class="lead">Escolha o ano e a prova. O banco e os materiais entram nesta área quando o conteúdo for enviado.</p>
         </div>
-        <button type="button" class="home-mascot" id="mascot-dock" aria-label="Abrir mascote MedHub">
-          <img src="/assets/mascote.png" alt="Mascote MedHub" width="88" height="88">
-        </button>
+        <img class="home-avatar" src="/assets/mascote.png" alt="Avatar MedHub-Anestesio" width="88" height="88">
       </div>
       <div class="stats-row">
         <article class="stat"><span>Questões</span><strong id="stat-questions">0</strong></article>
@@ -107,23 +108,6 @@
       <div class="track-grid" id="tracks-grid"></div>
     </section>
   </main>
-
-  <div class="mascot-modal" id="mascot-modal" hidden>
-    <div class="mascot-modal-backdrop" data-mascot-close></div>
-    <div class="mascot-modal-panel" role="dialog" aria-modal="true" aria-labelledby="mascot-modal-title">
-      <div class="mascot-modal-head">
-        <h2 id="mascot-modal-title">Olá! Eu sou o mascote MedHub</h2>
-        <button type="button" class="btn btn-ghost btn-compact" data-mascot-close aria-label="Fechar">✕</button>
-      </div>
-      <video class="mascot-video" id="mascot-video" playsinline muted loop poster="/assets/mascote.png">
-        <source src="/assets/mascote-welcome.mp4" type="video/mp4">
-      </video>
-      <p>Vamos estudar anestesiologia por trilha: R1, R2, R3, TEA ou TSA. O banco entra assim que o conteúdo for enviado.</p>
-      <div class="section-cta">
-        <button type="button" class="btn btn-primary" data-mascot-close>Continuar estudando</button>
-      </div>
-    </div>
-  </div>
 
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>

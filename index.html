@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MedHub-Anestesio — R1, R2, R3, TEA e TSA</title>
   <meta name="description" content="MedHub-Anestesio: banco de questões e materiais de estudo para residência em anestesiologia e provas de TEA e TSA.">
-  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/mascote.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/mascote.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0f8f8b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MedHub-Anestesio">
   <script>
     (function () {
       try {
         var t = localStorage.getItem("medhub-anestesio-theme");
-        if (t !== "dark" && t !== "light") t = "dark";
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
         document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     })();
@@ -22,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=tech2">
+  <link rel="stylesheet" href="css/anestesio.css?v=id2">
 </head>
 <body class="landing-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -31,10 +34,11 @@
   </div>
   <div class="tech-scan" aria-hidden="true"></div>
 
+  <div class="stage-top">
   <header class="landing-header">
     <div class="wrap landing-header-inner">
       <a class="brand" href="index.html" aria-label="MedHub-Anestesio">
-        <img class="brand-logo" src="/assets/logo.svg" alt="" width="48" height="48">
+        <img class="brand-logo" src="/assets/mascote.png" alt="" width="48" height="48">
         <span class="brand-name">
           <strong>MedHub-Anestesio</strong>
           <span>R1 · R2 · R3 · TEA · TSA</span>
@@ -107,8 +111,8 @@
             </div>
           </div>
         </div>
-        <figure class="hero-mascot">
-          <img src="/assets/mascote.png" alt="Mascote MedHub" width="168" height="168">
+        <figure class="hero-avatar">
+          <img src="/assets/mascote.png" alt="Avatar MedHub-Anestesio" width="220" height="220">
         </figure>
       </div>
 
@@ -118,6 +122,7 @@
         </svg>
       </div>
     </section>
+  </div>
 
     <section class="wrap section reveal" id="porque">
       <h2>Por que a anestesiologia pede um estudo próprio</h2>
@@ -141,7 +146,7 @@
     <section class="wrap section reveal" id="app">
       <p class="section-eyebrow">O app em ação</p>
       <h2>A área de estudo, no padrão MedHub</h2>
-      <p class="lead">Filtros por ano e por prova, painel do dia e banco pronto para receber as questões. O mascote MedHub acompanha o estudo.</p>
+      <p class="lead">Filtros por ano e por prova, painel do dia e banco pronto para receber as questões. O avatar MedHub é a identidade do estudo.</p>
       <div class="preview-grid">
         <article class="preview-card">
           <strong>Painel de hoje</strong>
@@ -205,28 +210,6 @@
   <footer class="wrap site-footer">
     <p>MedHub-Anestesio — estudo para residência em anestesiologia, TEA e TSA. Produto clínico: <a href="https://www.medhub.ia.br">medhub.ia.br</a> · Estudo R1: <a href="https://www.medhubr1.com.br">medhubr1.com.br</a></p>
   </footer>
-
-  <button type="button" class="mascot-dock" id="mascot-dock" aria-label="Abrir mascote MedHub">
-    <img src="/assets/mascote.png" alt="" width="72" height="72">
-  </button>
-
-  <div class="mascot-modal" id="mascot-modal" hidden>
-    <div class="mascot-modal-backdrop" data-mascot-close></div>
-    <div class="mascot-modal-panel" role="dialog" aria-modal="true" aria-labelledby="mascot-modal-title">
-      <div class="mascot-modal-head">
-        <h2 id="mascot-modal-title">Olá! Eu sou o mascote MedHub</h2>
-        <button type="button" class="btn btn-ghost btn-compact" data-mascot-close aria-label="Fechar">✕</button>
-      </div>
-      <video class="mascot-video" id="mascot-video" playsinline muted loop poster="/assets/mascote.png">
-        <source src="/assets/mascote-welcome.mp4" type="video/mp4">
-      </video>
-      <p>Bem-vindo ao MedHub-Anestesio. Aqui o estudo de R1, R2, R3, TEA e TSA fica no mesmo fluxo: trilhas, questões e materiais.</p>
-      <div class="section-cta">
-        <a class="btn btn-primary" href="app.html">Começar a estudar</a>
-        <button type="button" class="btn btn-ghost" data-mascot-close>Continuar no site</button>
-      </div>
-    </div>
-  </div>
 
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>

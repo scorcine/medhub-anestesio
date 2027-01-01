@@ -148,7 +148,10 @@ img, svg { max-width: 100%; display: block; }
 .brand-logo {
   width: 2.55rem;
   height: 2.55rem;
-  border-radius: 0.5rem;
+  border-radius: 0.7rem;
+  object-fit: cover;
+  object-position: center 18%;
+  border: 1px solid rgba(15, 143, 139, 0.28);
 }
 
 .brand-name {
@@ -597,24 +600,11 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   .header-tools { width: 100%; }
 }
 
-/* —— Camada tecnológica, no padrão MedHub —— */
-html[data-theme="dark"] body,
-html[data-theme="dark"] .landing-body,
-html[data-theme="dark"] .app-body {
-  background: #0b1220;
-}
-
+/* —— Camada tecnológica, com as cores originais do site —— */
 html[data-theme="light"] .landing-body,
 html[data-theme="light"] .app-body {
   background: var(--surface);
   color: var(--ink);
-}
-
-html[data-theme="dark"] .page-bg {
-  background:
-    radial-gradient(70% 45% at 0% 0%, rgba(45, 212, 191, 0.12), transparent 58%),
-    radial-gradient(60% 40% at 100% 0%, rgba(37, 99, 235, 0.14), transparent 55%),
-    linear-gradient(180deg, #0b1220 0%, #0a101c 100%);
 }
 
 .tech-orbit {
@@ -663,12 +653,25 @@ html[data-theme="dark"] .page-bg {
   top: 0;
   z-index: 8;
   backdrop-filter: blur(16px);
-  background: rgba(11, 18, 32, 0.78);
-  border-bottom: 1px solid rgba(148, 197, 214, 0.12);
+  background: transparent;
+  border-bottom: 1px solid rgba(160, 210, 230, 0.12);
+  color: inherit;
 }
 
-html[data-theme="light"] .landing-header {
-  background: rgba(238, 243, 249, 0.86);
+html[data-theme="light"] .landing-header .brand-name span,
+html[data-theme="light"] .landing-header .landing-nav,
+html[data-theme="light"] .landing-header .theme-toggle {
+  color: var(--stage-ink);
+}
+
+html[data-theme="light"] .landing-header .btn-primary {
+  background: #e8eef8;
+  color: #0d1726;
+}
+
+html[data-theme="light"] .landing-header .theme-toggle {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .landing-header-inner {
@@ -698,6 +701,22 @@ html[data-theme="light"] .landing-header {
   gap: 1.6rem;
   align-items: center;
   padding: 2.2rem 0 3.4rem;
+}
+
+html[data-theme="light"] .stage-top .landing-hero .hero-lead,
+html[data-theme="light"] .stage-top .landing-hero h1 {
+  color: var(--stage-ink);
+}
+
+html[data-theme="light"] .landing-hero .btn-ghost {
+  color: var(--stage-ink);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-theme="light"] .landing-hero .btn-primary {
+  background: #e8eef8;
+  color: #0d1726;
 }
 
 .landing-hero h1 {
@@ -748,8 +767,16 @@ html[data-theme="light"] .landing-header {
 }
 
 html[data-theme="light"] .landing-stats li {
-  background: var(--panel);
-  border-color: var(--line);
+  background: rgba(18, 28, 44, 0.78);
+  border-color: rgba(148, 197, 214, 0.14);
+}
+
+html[data-theme="light"] .landing-stats strong {
+  color: var(--stage-ink);
+}
+
+html[data-theme="light"] .landing-stats span {
+  color: var(--stage-muted);
 }
 
 html[data-theme="light"] .hero-badge {
@@ -764,10 +791,6 @@ html[data-theme="light"] .hero-benefit {
   border-color: rgba(37, 99, 235, 0.22);
 }
 
-html[data-theme="light"] .mascot-modal-panel {
-  background: #ffffff;
-  color: #142033;
-}
 
 .landing-stats strong {
   display: block;
@@ -806,7 +829,7 @@ html[data-theme="light"] .app-mock {
   align-items: center;
   gap: 0.35rem;
   padding: 0.5rem 0.7rem;
-  background: linear-gradient(90deg, #0f8f8b, #2563eb);
+  background: #0f8f8b;
   color: #f4f8fc;
   font-size: 0.75rem;
   font-weight: 700;
@@ -901,22 +924,23 @@ html[data-theme="light"] .mock-step {
   font-family: var(--font-display);
 }
 
-.hero-mascot {
+.hero-avatar {
   position: absolute;
-  right: -0.4rem;
-  bottom: -1.1rem;
+  right: -0.2rem;
+  bottom: -1.2rem;
   margin: 0;
-  width: 132px;
+  width: 148px;
   animation: anest-mascot-bob 3.4s ease-in-out infinite;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
 }
 
-.hero-mascot img {
-  width: 132px;
-  height: 132px;
+.hero-avatar img {
+  width: 148px;
+  height: 148px;
   object-fit: cover;
-  border-radius: 1.1rem;
-  border: 1px solid rgba(45, 212, 191, 0.28);
+  object-position: center 18%;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(15, 143, 139, 0.35);
 }
 
 .hero-ecg {
@@ -1010,91 +1034,14 @@ html[data-theme="light"] .mock-step {
   align-items: center;
 }
 
-.home-mascot {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  animation: anest-mascot-bob 3.4s ease-in-out infinite;
-}
-
-.home-mascot img {
+.home-avatar {
   width: 88px;
   height: 88px;
   object-fit: cover;
+  object-position: center 18%;
   border-radius: 1rem;
-  border: 1px solid rgba(45, 212, 191, 0.28);
-}
-
-.mascot-dock {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 9;
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  border-radius: 1.1rem;
-  background: rgba(11, 18, 32, 0.88);
-  cursor: pointer;
+  border: 1px solid rgba(15, 143, 139, 0.28);
   animation: anest-mascot-bob 3.4s ease-in-out infinite;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-}
-
-.mascot-dock img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 1rem;
-}
-
-.mascot-modal[hidden] { display: none; }
-
-.mascot-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-
-.mascot-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(5, 10, 18, 0.72);
-}
-
-.mascot-modal-panel {
-  position: relative;
-  width: min(460px, 100%);
-  background: #101a2b;
-  color: #e8eef8;
-  border: 1px solid rgba(148, 197, 214, 0.18);
-  border-radius: 1rem;
-  padding: 1rem;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-}
-
-.mascot-modal-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.7rem;
-  align-items: center;
-  margin-bottom: 0.7rem;
-}
-
-.mascot-modal-head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-}
-
-.mascot-video {
-  width: 100%;
-  border-radius: 0.8rem;
-  background: #0b1220;
 }
 
 .landing-body main,
@@ -1136,9 +1083,8 @@ html[data-theme="light"] .mock-step {
   .tech-scan,
   .hero-ecg-svg,
   .app-mock,
-  .hero-mascot,
-  .home-mascot,
-  .mascot-dock {
+  .hero-avatar,
+  .home-avatar {
     animation: none;
   }
 
@@ -1154,8 +1100,8 @@ html[data-theme="light"] .mock-step {
   }
 
   .landing-hero { grid-template-columns: 1fr; }
-  .hero-mascot { width: 104px; }
-  .hero-mascot img { width: 104px; height: 104px; }
+  .hero-avatar { width: 112px; }
+  .hero-avatar img { width: 112px; height: 112px; }
 }
 
 @media (max-width: 560px) {
