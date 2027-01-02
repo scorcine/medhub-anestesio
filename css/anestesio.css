@@ -1215,6 +1215,10 @@ html[data-theme="light"] .mock-step {
 
 .anes-monitor {
   --trace-height: 28px;
+  --heart-rate: 72;
+  --breath-rate: 14;
+  /* Mesma velocidade de varredura nas três faixas, com um ciclo respiratório no celular. */
+  --breath-width: min(100cqw, 480px);
   overflow: hidden;
   width: 100%;
   border: 1px solid #304253;
@@ -1263,6 +1267,8 @@ html[data-theme="light"] .mock-step {
 }
 
 .anes-monitor-row {
+  --period: calc(60s / var(--heart-rate));
+  --cycle-width: calc(var(--breath-width) * var(--breath-rate) / var(--heart-rate));
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(6.1rem, 17%, 9rem);
   align-items: center;
@@ -1271,11 +1277,16 @@ html[data-theme="light"] .mock-step {
 
 .anes-monitor-row + .anes-monitor-row { border-top: 1px solid #1b2b38; }
 .anes-monitor-row--ecg { --signal: #52e5a5; --wave: url("../assets/monitor-ecg.svg"); }
-.anes-monitor-row--pleth { --signal: #73dafc; --wave: url("../assets/monitor-pleth.svg"); }
+.anes-monitor-row--pleth {
+  --signal: #73dafc;
+  --wave: url("../assets/monitor-pleth.svg");
+  --wave-offset: calc(var(--cycle-width) * 0.22);
+}
 .anes-monitor-row--capno {
   --signal: #f8c46b;
-  --wave: url("../assets/monitor-capno.svg");
-  --cycle: min(100%, 448px);
+  --wave: url("../assets/monitor-capno.svg?v=fr14");
+  --period: calc(60s / var(--breath-rate));
+  --cycle-width: var(--breath-width);
 }
 
 .anes-monitor-signal {
@@ -1291,17 +1302,35 @@ html[data-theme="light"] .mock-step {
   letter-spacing: 0.065em;
 }
 
+.anes-monitor-rate {
+  margin-inline-start: 0.45rem;
+  color: #acbfce;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .anes-monitor-trace {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
   height: var(--trace-height);
   min-width: 0;
   border-radius: 0.22rem;
   background-color: #0a1620;
   background-image:
-    var(--wave),
     linear-gradient(0deg, #172732 1px, transparent 1px),
     linear-gradient(90deg, #172732 1px, transparent 1px);
-  background-size: var(--cycle, min(25%, 112px)) 100%, 12px 12px, 12px 12px;
-  background-repeat: repeat-x, repeat, repeat;
+  background-size: 12px 12px;
+}
+
+.anes-monitor-trace::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--cycle-width)) 0 0;
+  background: var(--wave) var(--wave-offset, 0px) center / var(--cycle-width) 100% repeat-x;
+  animation: anest-monitor-sweep var(--period) linear infinite;
 }
 
 .anes-monitor-value {
@@ -1438,6 +1467,10 @@ html[data-theme="light"] .mock-step {
   to { background-position: 0 140%; }
 }
 
+@keyframes anest-monitor-sweep {
+  to { transform: translateX(calc(-1 * var(--cycle-width))); }
+}
+
 @keyframes anest-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
@@ -1451,6 +1484,7 @@ html[data-theme="light"] .mock-step {
 @media (prefers-reduced-motion: reduce) {
   .tech-orbit-ring,
   .tech-scan,
+  .anes-monitor-trace::after,
   .app-mock,
   .hero-avatar,
   .home-avatar {

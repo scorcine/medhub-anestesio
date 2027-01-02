@@ -1,11 +1,10 @@
-const CACHE = "medhub-anestesio-v38";
+const CACHE = "medhub-anestesio-v39";
 const SHELL = [
   "/",
   "/index.html",
   "/app.html",
   "/css/anestesio.css",
-  "/css/anestesio.css?v=monitor",
-  "/css/anestesio.css?v=desempenho",
+  "/css/anestesio.css?v=monitor-animado",
   "/js/theme.js",
   "/js/app.js",
   "/js/app.js?v=desempenho",
@@ -18,7 +17,7 @@ const SHELL = [
   "/assets/avatar-mark.png",
   "/assets/monitor-ecg.svg",
   "/assets/monitor-pleth.svg",
-  "/assets/monitor-capno.svg",
+  "/assets/monitor-capno.svg?v=fr14",
   "/assets/cast-host.jpg",
   "/assets/cast-r1.jpg",
   "/assets/cast-r2.jpg",
