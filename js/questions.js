@@ -448,12 +448,10 @@ const AnestQuestions = (() => {
     const years = [...new Set(available.map(q=>q.examYear).filter(Boolean))].sort((a,b)=>b-a);
     const showYear = !fullExam && years.length>0 && (years.length>1 || available.some(q=>!q.examYear));
     let selectedYear=showYear&&years.map(String).includes(settings.year)?settings.year:"all";
-    let review=!!settings.review;
     let items, index=0;
     const progress=settings.trainingAnswers;
     const openedReview=new Set();
     const answerOf=q=>progress[progressKey(q)];
-    const totalGradable=available.filter(isGradable).length;
     const controls = document.createElement("div");
     controls.className="quiz-tools";
     controls.innerHTML=(showYear?'<label>Ano da prova <select data-year><option value="all">Todos</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("")+'</select></label>':'')+
@@ -481,9 +479,7 @@ const AnestQuestions = (() => {
       }
       const scoped=available.filter(q=>selectedYear==="all"||String(q.examYear)===selectedYear);
       const practiceItems=scoped.filter(isGradable), reviewItems=scoped.filter(q=>!isGradable(q));
-      if(!reviewItems.length) review=false;
-      else if(!practiceItems.length) review=true;
-      settings.review=review;
+      const review=reviewItems.length>0&&(!!settings.review||!practiceItems.length);
       modes.hidden=!(practiceItems.length&&reviewItems.length);
       controls.hidden=!showYear&&modes.hidden;
       practice.textContent=`Praticar (${practiceItems.length})`;
@@ -494,7 +490,9 @@ const AnestQuestions = (() => {
       index=choosePosition(); draw();
     }
     function draw() {
-      if(totalGradable) score.innerHTML=scoreMarkup(scoreCounts(available,answerOf),"Desempenho neste treino",totalGradable);
+      const totalGradable=items.filter(isGradable).length;
+      const scoreLabel=selectedYear==="all"?"Desempenho neste treino":`Desempenho em ${selectedYear}`;
+      score.innerHTML=totalGradable?scoreMarkup(scoreCounts(items,answerOf),scoreLabel,totalGradable):"";
       if (!items.length) {
         view.innerHTML=available.length?'<div class="empty-state"><h3>Nenhuma questão neste filtro</h3><p class="muted">Selecione outro ponto ou ano para estudar.</p></div>':
           '<div class="empty-state"><h3>Ainda não há questões publicadas nesta sala</h3></div>';
@@ -534,8 +532,8 @@ const AnestQuestions = (() => {
       view.querySelector("[data-next]").onclick=()=>{if(index<items.length-1){index++;draw();}};
     }
     if(yearSelect) yearSelect.onchange=e=>{selectedYear=settings.year=e.target.value;filter();};
-    practice.onclick=()=>{if(review){review=false;filter();}};
-    revise.onclick=()=>{if(!review){review=true;filter();}};
+    practice.onclick=()=>{settings.review=false;filter();};
+    revise.onclick=()=>{settings.review=true;filter();};
     filter();
   }
   function attemptState() {
