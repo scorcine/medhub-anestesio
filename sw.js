@@ -1,4 +1,4 @@
-const CACHE = "medhub-anestesio-v40";
+const CACHE = "medhub-anestesio-v41";
 const SHELL = [
   "/",
   "/index.html",
@@ -7,9 +7,9 @@ const SHELL = [
   "/css/anestesio.css?v=monitor-animado",
   "/js/theme.js",
   "/js/app.js",
-  "/js/app.js?v=desempenho",
+  "/js/app.js?v=me1-tematico-v1",
   "/js/motion.js",
-  "/js/questions.js?v=desempenho-por-ano",
+  "/js/questions.js?v=me1-tematico-v1",
   "/js/simulations.js?v=me1-revisado",
   "/js/exams.js?v=desempenho",
   "/js/materials.js?v=modos-estudo",
@@ -46,7 +46,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || new URL(event.request.url).pathname === "/api/acervo") return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

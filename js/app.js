@@ -108,7 +108,7 @@ const AnestPrivate = (() => {
       const references=Array.isArray(q.referencias)?q.referencias:Array.isArray(q.referencias_complementares)?
         q.referencias_complementares.map(ref=>({title:ref?.titulo,url:ref?.url})):[];
       return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,
-        hint:q.como_pensar,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),references,
+        hint:q.como_pensar,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),references,reviewNote:q.revisao_editorial?.pendencia,
         enabled:q.habilitada_para_simulado===true,figureRefs:figures.filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>{
           const figure=figures.find(i=>i.posicao==="alternativa"&&i.alternativa_id===a.id);
           const path=a.imagem||figure?.arquivo;
@@ -239,20 +239,30 @@ const AnestRemote = (() => {
     try { return await get(name); }
     catch (err) { if(err.status!==404) throw err; return null; }
   }
-  async function readQuestions(zip,urls) {
-    if(!zip)return [];
+  const thematic = "me1-tematico-v1";
+  async function readQuestions(zip,urls,{remoteFigures=false}={}) {
+    if(!zip)return {questions:[],holds:{}};
     const es=await AnestPrivate.entries(zip);
     const main=es.find(e=>/(^|\/)ME1\.json$/.test(e.name));
     if(!main)throw Error("Banco ME1 não encontrado");
-    const qs=AnestPrivate.convertQuestions(JSON.parse(await(await main.blob()).text()));
+    const data=JSON.parse(await(await main.blob()).text());
+    const qs=AnestPrivate.convertQuestions(data);
     const paths=new Set(qs.flatMap(q=>[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].map(i=>i.path)));
     const pics=new Map();
-    for(const e of es)if(paths.has(e.name)){
+    if(remoteFigures) {
+      for(const path of paths) {
+        if(!/^imagens\/p(0[1-9]|1[0-9])\/me1_ponto_\1_\d{3}(?:_rec|_rev)?_\d{2}\.png$/.test(path)) {
+          throw Error("Imagem inválida no banco temático");
+        }
+        pics.set(path,"/api/acervo?figura="+encodeURIComponent(thematic+"/"+path));
+      }
+    } else for(const e of es)if(paths.has(e.name)){
       const b=await e.blob(),type=/\.png$/i.test(e.name)?"image/png":/\.webp$/i.test(e.name)?"image/webp":"image/jpeg";
       const url=URL.createObjectURL(b.slice(0,b.size,type));urls.push(url);pics.set(e.name,url);
     }
     const pic=ref=>ref&&pics.has(ref.path)?{url:pics.get(ref.path),description:ref.description}:null;
-    return qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
+    const questions=qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
+    return {questions,holds:remoteFigures?data.bloqueios_de_pontuacao||{}:{}};
   }
   async function load() {
     if(bank)return bank;
@@ -263,14 +273,17 @@ const AnestRemote = (() => {
         return file?JSON.parse(await file.text()):{};
       } catch (_) { return {}; }
     };
-    const [catalog,legacy,revised]=await Promise.all([
-      loadCatalog(),optional("me1-questoes.zip"),optional("me1-ponto-01-revisado-v2.zip")
+    const [catalog,legacy,revised,thematicZip]=await Promise.all([
+      loadCatalog(),optional("me1-questoes.zip"),optional("me1-ponto-01-revisado-v2.zip"),optional(thematic+".zip")
     ]);
     const urls=[];
     let questions;
     try {
       const base=await readQuestions(legacy,urls), additions=await readQuestions(revised,urls);
-      questions=[...new Map([...base,...additions].map(q=>[q.id,q])).values()];
+      const points=await readQuestions(thematicZip,urls,{remoteFigures:true});
+      const existing=[...base.questions,...additions.questions].map(q=>Object.hasOwn(points.holds,q.id)?
+        {...q,enabled:false,reviewNote:points.holds[q.id]}:q);
+      questions=[...new Map([...existing,...points.questions].map(q=>[q.id,q])).values()];
     } catch (err) {
       urls.forEach(URL.revokeObjectURL);
       throw err;

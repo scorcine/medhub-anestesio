@@ -15,7 +15,7 @@ const AnestQuestions = (() => {
       (filters.exam === "all" || item.exam === filters.exam || item.exam === "ambos") &&
       (filters.topic === "all" || item.topic === filters.topic);
   }
-  const figure = (image) => image && /^blob:/.test(image.url || "") ?
+  const figure = (image) => image && /^(?:blob:|\/api\/acervo\?figura=me1-tematico-v1%2Fimagens%2Fp(?:0[1-9]|1[0-9])%2Fme1_ponto_[\d_a-z]+\.png$)/.test(image.url || "") ?
     '<img loading="lazy" style="max-width:100%;max-height:420px;object-fit:contain;margin:8px 0" src="'+esc(image.url)+'" alt="'+esc(image.description || "Figura da questão")+'">' : "";
   const letter = i => String.fromCharCode(65+i);
   const hasKey = item => Number.isInteger(item.answer) && item.answer>=0 && item.answer<(item.choices||[]).length;
@@ -194,7 +194,8 @@ const AnestQuestions = (() => {
     const pending=getAttempt();
     if(pending&&state.mode!=="training"&&!state.skipTimed) {
       const byId=new Map((bank.items||[]).map(item=>[item.id,item]));
-      const items=pending.ids.map(id=>byId.get(id)).filter(isGradableSafe);
+      // Uma questão colocada em revisão após o início não invalida a tentativa salva.
+      const items=pending.ids.map(id=>byId.get(id)).filter(Boolean);
       if(items.length===pending.ids.length) {
         const back=()=>{
           state.skipTimed=true;
@@ -315,7 +316,6 @@ const AnestQuestions = (() => {
     };
     update();
   }
-  const isGradableSafe=item=>!!item&&isGradable(item);
   function feedback(item) {
     const links=(item.references||[]).flatMap(ref=>{
       if(typeof ref?.url!=="string"||!/^https:\/\//i.test(ref.url)||typeof ref.title!=="string") return [];
@@ -446,15 +446,17 @@ const AnestQuestions = (() => {
       settings.trainingAnswers=Object.create(null);
     }
     const years = [...new Set(available.map(q=>q.examYear).filter(Boolean))].sort((a,b)=>b-a);
-    const showYear = !fullExam && years.length>0 && (years.length>1 || available.some(q=>!q.examYear));
-    let selectedYear=showYear&&years.map(String).includes(settings.year)?settings.year:"all";
+    const undated = available.some(q=>!q.examYear);
+    const showYear = !fullExam && years.length>0 && (years.length>1 || undated);
+    const yearOptions=[...years.map(y=>[String(y),y]),...(undated?[["undated","Sem ano informado"]]:[])];
+    let selectedYear=showYear&&yearOptions.some(([value])=>value===settings.year)?settings.year:"all";
     let items, index=0;
     const progress=settings.trainingAnswers;
     const openedReview=new Set();
     const answerOf=q=>progress[progressKey(q)];
     const controls = document.createElement("div");
     controls.className="quiz-tools";
-    controls.innerHTML=(showYear?'<label>Ano da prova <select data-year><option value="all">Todos</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("")+'</select></label>':'')+
+    controls.innerHTML=(showYear?'<label>Ano da prova <select data-year><option value="all">Todos</option>'+yearOptions.map(([value,label])=>'<option value="'+esc(value)+'">'+esc(label)+'</option>').join("")+'</select></label>':'')+
       '<div class="quiz-modes" role="group" aria-label="Modo de estudo" hidden><button type="button" class="chip" data-mode="practice">Praticar</button><button type="button" class="chip" data-mode="review">Revisar sem pontuar</button></div>';
     const score=document.createElement("div");
     const view=document.createElement("div");
@@ -477,7 +479,7 @@ const AnestQuestions = (() => {
         draw();
         return;
       }
-      const scoped=available.filter(q=>selectedYear==="all"||String(q.examYear)===selectedYear);
+      const scoped=available.filter(q=>selectedYear==="all"||(q.examYear?String(q.examYear):"undated")===selectedYear);
       const practiceItems=scoped.filter(isGradable), reviewItems=scoped.filter(q=>!isGradable(q));
       const review=reviewItems.length>0&&(!!settings.review||!practiceItems.length);
       modes.hidden=!(practiceItems.length&&reviewItems.length);
@@ -491,7 +493,7 @@ const AnestQuestions = (() => {
     }
     function draw() {
       const totalGradable=items.filter(isGradable).length;
-      const scoreLabel=selectedYear==="all"?"Desempenho neste treino":`Desempenho em ${selectedYear}`;
+      const scoreLabel=selectedYear==="all"?"Desempenho neste treino":selectedYear==="undated"?"Desempenho · sem ano informado":`Desempenho em ${selectedYear}`;
       score.innerHTML=totalGradable?scoreMarkup(scoreCounts(items,answerOf),scoreLabel,totalGradable):"";
       if (!items.length) {
         view.innerHTML=available.length?'<div class="empty-state"><h3>Nenhuma questão neste filtro</h3><p class="muted">Selecione outro ponto ou ano para estudar.</p></div>':
