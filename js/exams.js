@@ -67,6 +67,7 @@ const AnestExams = (() => {
   function mount(root, bank, area) {
     if (!root) return { total: 0 };
     const importTools=document.getElementById("exam-import");
+    const overview=document.getElementById("exam-performance");
     const showOnline=area==="all"||area==="me1";
     if(showOnline&&catalogState==="idle"&&!root.closest("[data-panel-view]")?.classList.contains("hidden")) startCatalog?.();
     const currentOnline=online.filter(item=>matches(item,area));
@@ -77,6 +78,7 @@ const AnestExams = (() => {
       if(active.area===area&&root.querySelector("[data-simulation-quiz]")) return {total:items.length};
       exit();
     }
+    overview.hidden=false;
     if(importTools) importTools.hidden=showOnline&&(currentOnline.length>0||catalogState==="loading");
     const catalogNote=showOnline&&catalogState==="error"?
       '<p class="muted" role="status">Não foi possível carregar os simulados online.</p><button type="button" class="btn btn-ghost" data-exam-catalog-retry>Tentar novamente</button>':
@@ -116,6 +118,7 @@ const AnestExams = (() => {
       const item=items.find(i=>i.id===btn.dataset.simulation);
       if(!item) return;
       if(importTools) importTools.hidden=true;
+      overview.hidden=true;
       root.innerHTML='<header class="exam-session"><button type="button" class="btn btn-ghost" data-exam-back>Voltar às provas</button><h3 tabindex="-1">'+esc(item.title)+'</h3></header><div data-simulation-quiz></div>';
       root.querySelector("[data-exam-back]").onclick=()=>{
         exit();
@@ -132,12 +135,14 @@ const AnestExams = (() => {
           const data=await AnestSimulations.loadExam(item);
           if(active!==session) return;
           const questions=AnestSimulations.open(data);
-          const showTimed=()=>AnestQuestions.mountExamTimed(quiz,item.id,questions,showModes);
+          AnestQuestions.restoreScores(questions);
+          anestRenderHome();
+          const showTimed=(ask=false)=>AnestQuestions.mountExamTimed(quiz,item.id,questions,showModes,{ask});
           function showModes() {
             AnestQuestions.mountModes(quiz,questions,(mode,minutes)=>{
               if(mode==="timed") {
-                if(!AnestQuestions.startExamTimed(item.id,questions,minutes)) return;
-                showTimed();
+                if(AnestQuestions.startExamTimed(item.id,questions,minutes)) showTimed();
+                else showTimed(true);
               } else {
                 quiz.innerHTML='<div class="study-session"><p class="muted">Modo treino</p><button type="button" class="btn btn-ghost" data-exam-modes>Voltar aos modos</button></div><div data-exam-training></div>';
                 quiz.querySelector("[data-exam-modes]").onclick=showModes;
@@ -147,8 +152,7 @@ const AnestExams = (() => {
             });
             quiz.querySelector("[data-start-training]")?.focus();
           }
-          if(showTimed()) quiz.querySelector(".timed-header h2[tabindex], [data-question-stem]")?.focus();
-          else showModes();
+          if(!showTimed(true)) showModes();
         } catch(_) {
           if(active!==session) return;
           quiz.innerHTML='<p class="muted" role="status">Não foi possível abrir o simulado.</p><button type="button" class="btn btn-ghost">Tentar novamente</button>';

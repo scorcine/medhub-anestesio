@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=monitor">
+  <link rel="stylesheet" href="css/anestesio.css?v=desempenho">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -135,6 +135,7 @@
             <article class="stat"><span>Respondidas</span><strong id="stat-answered">0</strong></article>
             <article class="stat"><span>Pontos</span><strong id="stat-tracks">0</strong></article>
           </div>
+          <div id="home-performance"></div>
           <div id="home-acervo"></div>
           <div class="home-simulados" id="home-simulados" hidden>
             <a class="btn btn-primary" data-online-simulados href="/app?acervo=simulados">Abrir simulados do ME1</a>
@@ -172,6 +173,7 @@
             <button type="button" class="chip" data-exam-area="tea" aria-pressed="false">TEA</button>
             <button type="button" class="chip" data-exam-area="tsa" aria-pressed="false">TSA</button>
           </div>
+          <div id="exam-performance"></div>
           <div class="exam-import" id="exam-import">
             <input type="file" accept=".zip,application/zip" hidden>
             <button type="button" class="btn btn-ghost">Abrir ZIP de simulados</button>
@@ -198,10 +200,10 @@
 
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>
-  <script src="js/questions.js?v=modos-provas"></script>
+  <script src="js/questions.js?v=desempenho"></script>
   <script src="js/simulations.js?v=me1-revisado"></script>
-  <script src="js/exams.js?v=modos-provas"></script>
+  <script src="js/exams.js?v=desempenho"></script>
   <script src="js/materials.js?v=modos-estudo"></script>
-  <script src="js/app.js?v=me1-revisado"></script>
+  <script src="js/app.js?v=desempenho"></script>
 </body>
 </html>

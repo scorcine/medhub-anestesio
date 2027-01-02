@@ -439,7 +439,7 @@ function anestSetPanel(panel, point=null, mode=null, backToPoint=null) {
   anestState.panel = panel;
   if (panel === "questoes") {
     anestState.topic = "all";
-    anestState.study = {points:new Set(point?[point]:[]),active:!!point,mode,backToPoint};
+    anestState.study = {points:new Set(point?[point]:[]),active:!!point,mode,backToPoint,resumeTimed:mode==="timed"};
   }
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-panel") === (panel==="ponto"?anestState.pointView?.back:panel));
@@ -499,11 +499,6 @@ function anestRenderPoint() {
   AnestMaterials.mount(document.getElementById("point-materials"),anestState.materials,filters,[topic],anestOpenFolder,{inline:true});
   const modes=document.getElementById("point-modes"), status=AnestQuestions.attemptState();
   const returnToPoint=()=>anestOpenPoint(topic.id,back);
-  if(status) {
-    modes.innerHTML='<button type="button" class="btn btn-primary">'+(status==="result"?"Ver resultado do simulado":"Retomar simulado em andamento")+'</button>';
-    modes.querySelector("button").onclick=()=>anestSetPanel("questoes",null,null,returnToPoint);
-    return;
-  }
   const items=(anestState.questions.items||[]).filter(item=>anestMatches(item,filters));
   if(!items.length&&anestShowsMe1()&&AnestRemote.phase()!=="ready") {
     modes.innerHTML='<p class="muted" role="status">'+(AnestRemote.phase()==="loading"?"Carregando questões…":"As questões não carregaram.")+'</p>';
@@ -517,10 +512,18 @@ function anestRenderPoint() {
     return;
   }
   AnestQuestions.mountModes(modes,items,(mode,minutes)=>{
-    if(mode==="timed"&&!AnestQuestions.startTimed(items,minutes)) return;
-    anestSetPanel("questoes",topic.id,mode,returnToPoint);
+    const next=mode==="timed"&&!AnestQuestions.startTimed(items,minutes)?null:mode;
+    anestSetPanel("questoes",topic.id,next,returnToPoint);
     document.querySelector("#questions-root [data-question-stem]")?.focus();
   });
+  if(status) {
+    const resume=document.createElement("button");
+    resume.type="button";
+    resume.className="btn btn-ghost point-resume";
+    resume.textContent=status==="result"?"Ver resultado do simulado":"Retomar simulado em andamento";
+    resume.onclick=()=>anestSetPanel("questoes",topic.id,null,returnToPoint);
+    modes.append(resume);
+  }
 }
 
 function anestVisibleTopics() {
@@ -618,10 +621,13 @@ function anestRenderEntry() {
 
 function anestRenderHome() {
   const filters = {...anestFilters(), topic:"all"};
-  const questions = (anestState.questions.items || []).filter(item=>anestMatches(item,filters));
+  const allQuestions = anestState.questions.items || [];
+  const questions = allQuestions.filter(item=>anestMatches(item,filters));
   const materials = (anestState.materials.items || []).filter(item=>anestMatches(item,filters));
-  const progress = AnestQuestions.loadProgress();
-  const answered = questions.filter(item=>AnestQuestions.isGradable(item)&&progress[item.id]!=null).length;
+  const performance = AnestQuestions.overallScore(allQuestions,questions);
+  const chart = AnestQuestions.scoreMarkup(performance,"Desempenho geral");
+  document.getElementById("home-performance").innerHTML=chart;
+  document.getElementById("exam-performance").innerHTML=chart;
   const pending = !questions.length && anestShowsMe1() && AnestRemote.phase()!=="ready";
   document.getElementById("home-simulados").hidden=!anestShowsMe1();
   const counts = new Map();
@@ -629,7 +635,7 @@ function anestRenderHome() {
 
   document.getElementById("stat-questions").textContent = pending?"—":String(questions.length);
   document.getElementById("stat-materials").textContent = String(materials.length);
-  document.getElementById("stat-answered").textContent = pending?"—":String(answered);
+  document.getElementById("stat-answered").textContent = pending?"—":String(performance.answeredInScope);
   const topics = anestVisibleTopics();
   document.getElementById("stat-tracks").textContent = String(topics.length);
   const statLabel = document.querySelector("#stat-tracks")?.previousElementSibling;
