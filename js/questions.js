@@ -326,6 +326,7 @@ const AnestQuestions = (() => {
     }).join("");
     const heading=hasKey(item)?(isGradable(item)?"Gabarito comentado · ":"Gabarito informado, em revisão · ")+letter(item.answer):"Sem resposta única";
     return '<div class="material-card" data-feedback tabindex="-1"><h3>'+heading+'</h3>'+
+      (item.adapted?'<p class="muted">O gabarito vale para esta versão adaptada da questão.</p>':'')+
       (item.hint?'<p><strong>Como pensar:</strong> '+esc(item.hint)+'</p>':'')+
       '<p style="white-space:pre-wrap">'+esc(item.comment||"Sem comentário.")+'</p>'+
       (item.choiceComments||[]).map((c,i)=>c?'<p><strong>'+letter(i)+'. </strong>'+esc(c)+'</p>':'').join("")+
@@ -340,7 +341,8 @@ const AnestQuestions = (() => {
     header.className="material-card timed-header";
     root.replaceChildren(header,view);
     const graded=items.filter(isGradable);
-    const answerOf=item=>Object.hasOwn(session.answers,item.id)?session.answers[item.id]:null;
+    const responseId=item=>fullExam?item.id:progressKey(item);
+    const answerOf=item=>Object.hasOwn(session.answers,responseId(item))?session.answers[responseId(item)]:null;
     const answeredItems=()=>graded.filter(item=>validAnswer(item,answerOf(item)));
     function finish(reason) {
       if(session.finished) return;
@@ -383,6 +385,7 @@ const AnestQuestions = (() => {
       const position=(session.index+1)+'/'+items.length;
       const badge=fullExam?`Questão ${item.number} · ${position}`:`Questão ${position}`;
       view.innerHTML='<article class="question-card"><p class="badge">'+esc(badge)+'</p><p class="muted">'+esc(item.theme||"")+'</p>'+
+        (item.adapted?'<p class="muted">Questão adaptada para estudo.</p>':'')+
         (flagged?'<p class="muted">Questão sem pontuação.</p>':'')+
         '<h3 data-question-stem tabindex="-1" style="white-space:pre-wrap">'+esc(item.stem)+'</h3>'+(item.figures||[]).map(figure).join("")+
         '<div class="choice-list">'+item.choices.map((choice,i)=>{
@@ -397,8 +400,8 @@ const AnestQuestions = (() => {
       if(!done&&!flagged) view.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{
         if(Date.now()>=session.deadline) {finish("time");return;}
         const index=Number(btn.dataset.choice);
-        if(answered===index) delete session.answers[item.id];
-        else session.answers[item.id]=index;
+        if(answered===index) delete session.answers[responseId(item)];
+        else session.answers[responseId(item)]=index;
         persist(session);
         draw();
         view.querySelector(`[data-choice="${index}"]`)?.focus({preventScroll:true});
@@ -506,6 +509,7 @@ const AnestQuestions = (() => {
       const badge=fullExam?`Questão ${item.number} · ${index+1}/${items.length}`:
         `${item.year?.toUpperCase()||""} · ${item.label||item.examYear||"Geral"} · ${index+1}/${items.length}`;
       view.innerHTML='<article class="question-card"><p class="badge">'+esc(badge)+'</p><p class="muted">'+esc(item.theme||"")+'</p>'+
+        (item.adapted?'<p class="muted">Questão adaptada para estudo.</p>':'')+
         (flagged?'<p><strong>Questão sinalizada para revisão · sem pontuação.</strong></p>'+(item.reviewNote?'<p class="muted">'+esc(item.reviewNote)+'</p>':''):'')+
         '<h3 data-question-stem tabindex="-1" style="white-space:pre-wrap">'+esc(item.stem)+'</h3>'+ (item.figures||[]).map(figure).join("")+
         '<div class="choice-list">'+(item.choices||[]).map((choice,i)=>{

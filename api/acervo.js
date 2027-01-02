@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
     name=body.name;
   }
   // Quiz e simulados do ME1 ficam abertos até a página de login ficar pronta.
-  const me1=image||name==='me1-questoes.zip'||name==='me1-ponto-01-revisado-v2.zip'||name==='me1-tematico-v1.zip'||
+  const me1=image||name==='me1-questoes.zip'||name==='me1-ponto-01-revisado-v2.zip'||name==='me1-tematico-v1.zip'||name==='me1-tematico-v2.zip'||
     (typeof name==='string'&&/^me1-simulados-v[12](?:\.json|-\d{3}-\d{2}\.bin)$/.test(name));
   if (!me1) {
     const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));

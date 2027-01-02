@@ -239,14 +239,24 @@ const AnestRemote = (() => {
     try { return await get(name); }
     catch (err) { if(err.status!==404) throw err; return null; }
   }
-  const thematic = "me1-tematico-v1";
+  const imagePack = "me1-tematico-v1";
   async function readQuestions(zip,urls,{remoteFigures=false}={}) {
-    if(!zip)return {questions:[],holds:{}};
+    if(!zip)return {questions:[],holds:{},superseded:[]};
     const es=await AnestPrivate.entries(zip);
     const main=es.find(e=>/(^|\/)ME1\.json$/.test(e.name));
     if(!main)throw Error("Banco ME1 não encontrado");
     const data=JSON.parse(await(await main.blob()).text());
     const qs=AnestPrivate.convertQuestions(data);
+    if(remoteFigures) {
+      const aliases=data.ids_publicados||{};
+      const adapted=new Set(data.questoes.filter(q=>q.revisao_editorial?.tipo==="adaptacao_revisao_418").map(q=>q.id));
+      for(const q of qs) {
+        q.adapted=adapted.has(q.id);
+        const aliased=Object.hasOwn(aliases,q.id);
+        if(aliased) q.id=aliases[q.id];
+        if(q.adapted||aliased) q.progressId=q.id+":revisao-418";
+      }
+    }
     const paths=new Set(qs.flatMap(q=>[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].map(i=>i.path)));
     const pics=new Map();
     if(remoteFigures) {
@@ -254,7 +264,7 @@ const AnestRemote = (() => {
         if(!/^imagens\/p(0[1-9]|1[0-9])\/me1_ponto_\1_\d{3}(?:_rec|_rev)?_\d{2}\.png$/.test(path)) {
           throw Error("Imagem inválida no banco temático");
         }
-        pics.set(path,"/api/acervo?figura="+encodeURIComponent(thematic+"/"+path));
+        pics.set(path,"/api/acervo?figura="+encodeURIComponent(imagePack+"/"+path));
       }
     } else for(const e of es)if(paths.has(e.name)){
       const b=await e.blob(),type=/\.png$/i.test(e.name)?"image/png":/\.webp$/i.test(e.name)?"image/webp":"image/jpeg";
@@ -262,7 +272,7 @@ const AnestRemote = (() => {
     }
     const pic=ref=>ref&&pics.has(ref.path)?{url:pics.get(ref.path),description:ref.description}:null;
     const questions=qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
-    return {questions,holds:remoteFigures?data.bloqueios_de_pontuacao||{}:{}};
+    return {questions,holds:remoteFigures?data.bloqueios_de_pontuacao||{}:{},superseded:remoteFigures?data.originais_substituidos||[]:[]};
   }
   async function load() {
     if(bank)return bank;
@@ -274,14 +284,16 @@ const AnestRemote = (() => {
       } catch (_) { return {}; }
     };
     const [catalog,legacy,revised,thematicZip]=await Promise.all([
-      loadCatalog(),optional("me1-questoes.zip"),optional("me1-ponto-01-revisado-v2.zip"),optional(thematic+".zip")
+      loadCatalog(),optional("me1-questoes.zip"),optional("me1-ponto-01-revisado-v2.zip"),
+      optional("me1-tematico-v2.zip").then(zip=>zip||optional("me1-tematico-v1.zip"))
     ]);
     const urls=[];
     let questions;
     try {
       const base=await readQuestions(legacy,urls), additions=await readQuestions(revised,urls);
       const points=await readQuestions(thematicZip,urls,{remoteFigures:true});
-      const existing=[...base.questions,...additions.questions].map(q=>Object.hasOwn(points.holds,q.id)?
+      const superseded=new Set(points.superseded);
+      const existing=[...base.questions,...additions.questions].filter(q=>!superseded.has(q.id)).map(q=>Object.hasOwn(points.holds,q.id)?
         {...q,enabled:false,reviewNote:points.holds[q.id]}:q);
       questions=[...new Map([...existing,...points.questions].map(q=>[q.id,q])).values()];
     } catch (err) {
