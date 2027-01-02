@@ -16,6 +16,7 @@ const AnestExams = (() => {
   }
 
   function exit() {
+    active?.quiz.replaceChildren();
     active=null;
     AnestSimulations.close();
   }
@@ -97,12 +98,14 @@ const AnestExams = (() => {
       const interactive=Array.isArray(item.items)||Array.isArray(item.parts);
       const gradable=item.gradable??item.items?.filter(AnestQuestions.isGradable).length;
       const questions=item.questions??item.items?.length;
+      const attempt=interactive?AnestQuestions.examAttemptState(item.id):null;
+      const openLabel=attempt==="result"?"Ver resultado":attempt==="pending"?"Retomar simulado":"Escolher modo";
       return `
       <article class="exam-card">
         <p class="badge">${esc(LABELS[item.area] || item.area || "Prova")}${item.year ? ` · ${esc(item.year)}` : ""}</p>
         <h3>${esc(item.title)}</h3>
         <p class="muted">${interactive?`${questions} questões · ${gradable} pontuáveis` : esc(item.summary || "")}</p>
-        ${interactive ? '<button type="button" class="btn btn-primary" data-simulation="'+esc(item.id)+'">Abrir simulado</button>' :
+        ${interactive ? '<button type="button" class="btn btn-primary" data-simulation="'+esc(item.id)+'">'+openLabel+'</button>' :
           item.remote ? '<button class="btn btn-primary" data-exam-file="'+esc(item.id)+'">Abrir prova</button>' : ''}
       </article>
     `;}).join("");
@@ -110,21 +113,42 @@ const AnestExams = (() => {
     if(retry) retry.onclick=()=>{startCatalog();mount(root,bank,area);};
 
     root.querySelectorAll("[data-simulation]").forEach(btn=>btn.onclick=()=>{
-      const item=simulations.find(i=>i.id===btn.dataset.simulation);
+      const item=items.find(i=>i.id===btn.dataset.simulation);
       if(!item) return;
-      const session={id:item.id,area};
-      active=session;
       if(importTools) importTools.hidden=true;
-      root.innerHTML='<header class="exam-session"><button type="button" class="btn btn-ghost" data-exam-back>Voltar aos simulados</button><h3 tabindex="-1">'+esc(item.title)+'</h3></header><div data-simulation-quiz></div>';
-      root.querySelector("[data-exam-back]").onclick=()=>{exit();mount(root,bank,area);};
+      root.innerHTML='<header class="exam-session"><button type="button" class="btn btn-ghost" data-exam-back>Voltar às provas</button><h3 tabindex="-1">'+esc(item.title)+'</h3></header><div data-simulation-quiz></div>';
+      root.querySelector("[data-exam-back]").onclick=()=>{
+        exit();
+        mount(root,bank,area);
+        [...root.querySelectorAll("[data-simulation]")].find(button=>button.dataset.simulation===item.id)?.focus();
+      };
       const quiz=root.querySelector("[data-simulation-quiz]");
+      const session={area,quiz};
+      active=session;
       root.querySelector(".exam-session h3").focus();
       const load=async()=>{
         quiz.innerHTML='<p class="muted" role="status">Carregando questões e figuras…</p>';
         try {
           const data=await AnestSimulations.loadExam(item);
           if(active!==session) return;
-          AnestQuestions.mount(quiz,{items:AnestSimulations.open(data)},{year:"all",exam:"all",topic:"all"},{fullExam:true});
+          const questions=AnestSimulations.open(data);
+          const showTimed=()=>AnestQuestions.mountExamTimed(quiz,item.id,questions,showModes);
+          function showModes() {
+            AnestQuestions.mountModes(quiz,questions,(mode,minutes)=>{
+              if(mode==="timed") {
+                if(!AnestQuestions.startExamTimed(item.id,questions,minutes)) return;
+                showTimed();
+              } else {
+                quiz.innerHTML='<div class="study-session"><p class="muted">Modo treino</p><button type="button" class="btn btn-ghost" data-exam-modes>Voltar aos modos</button></div><div data-exam-training></div>';
+                quiz.querySelector("[data-exam-modes]").onclick=showModes;
+                AnestQuestions.mount(quiz.querySelector("[data-exam-training]"),{items:questions},{year:"all",exam:"all",topic:"all"},{fullExam:true});
+              }
+              quiz.querySelector("[data-question-stem]")?.focus();
+            });
+            quiz.querySelector("[data-start-training]")?.focus();
+          }
+          if(showTimed()) quiz.querySelector(".timed-header h2[tabindex], [data-question-stem]")?.focus();
+          else showModes();
         } catch(_) {
           if(active!==session) return;
           quiz.innerHTML='<p class="muted" role="status">Não foi possível abrir o simulado.</p><button type="button" class="btn btn-ghost">Tentar novamente</button>';

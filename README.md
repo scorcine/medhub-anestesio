@@ -38,7 +38,9 @@ Abre em `http://localhost:4174`.
 
 O banco e os materiais entram quando os arquivos forem enviados. Cada ponto já tem pastinha em `materiais/r1`, `materiais/r2` e `materiais/r3`.
 
-Em **Provas na íntegra → Abrir ZIP de simulados**, selecione um ZIP com `ME1.json`, `ME2.json`, `ME3.json`, `TEA.json` ou `TSA.json` e as figuras referenciadas. O app agrupa as questões por prova e mantém a numeração original. Exibe os comentários depois de responder; questões marcadas para revisão não pontuam. O ZIP fica no navegador, sem envio ao servidor. A opção **Trocar ZIP de simulados** substitui o acervo local só depois de validar o novo arquivo.
+Em **Provas na íntegra**, abra uma prova e escolha **Modo treino** (sem cronômetro, com comentário após cada resposta) ou **Modo simulado** (duração em minutos definida pelo usuário, com gabarito só na entrega ou no fim do tempo). O simulado mantém a tentativa na mesma aba ao sair da prova ou recarregar a página. Os dois modos preservam a ordem e a numeração originais; questões marcadas para revisão não pontuam.
+
+Para estudar um pacote local, use **Abrir ZIP de simulados** com `ME1.json`, `ME2.json`, `ME3.json`, `TEA.json` ou `TSA.json` e as figuras referenciadas. O ZIP fica no navegador, sem envio ao servidor. **Trocar ZIP de simulados** substitui o acervo local só depois de validar o novo arquivo.
 
 Os simulados online do ME1 aparecem em **Provas na íntegra → ME1** sem importar arquivo. O site lê o catálogo revisado (v2) quando disponível e só baixa as partes da prova selecionada. Para validar um lote, use `node scripts/publicar-simulados-me1.cjs --check <arquivo.zip>`. A opção `--upload` exige o ambiente Vercel do acervo ME1 e envia os arquivos ao Blob, sem adicioná-los ao Git. O catálogo só fica disponível depois que todos os arquivos forem verificados. Respostas antigas de itens reformulados ou com gabarito corrigido não contam como tentativas da nova versão. O acesso pelo app está aberto temporariamente até a implementação do login.
 

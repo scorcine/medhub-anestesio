@@ -1,7 +1,7 @@
 const AnestQuestions = (() => {
   const KEY = "medhub-anestesio-progress-v1";
   const ATTEMPT_KEY = "medhub-anestesio-simulado-pontos-v1";
-  let attempt;
+  const EXAM_ATTEMPT_PREFIX = "medhub-anestesio-simulado-prova-v1:";
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function loadProgress() {
     try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { return {}; }
@@ -20,26 +20,64 @@ const AnestQuestions = (() => {
   const hasKey = item => Number.isInteger(item.answer) && item.answer>=0 && item.answer<(item.choices||[]).length;
   const isGradable = item => item.enabled!==false && hasKey(item);
   const topicKey = item => item.topic||"";
-  function getAttempt() {
-    if(attempt!==undefined) return attempt;
-    try {
-      const saved=JSON.parse(sessionStorage.getItem(ATTEMPT_KEY));
-      attempt=saved&&Array.isArray(saved.ids)&&saved.ids.length&&Number.isFinite(saved.deadline)&&
-        Array.isArray(saved.points)&&saved.answers&&typeof saved.answers==="object"?saved:null;
-    } catch (_) { attempt=null; }
-    return attempt;
+  const progressKey = item => item.progressId||item.id;
+  function attemptStore(key) {
+    let value;
+    return {
+      get() {
+        if(value!==undefined) return value;
+        try {
+          const saved=JSON.parse(sessionStorage.getItem(key));
+          value=saved&&Array.isArray(saved.ids)&&saved.ids.length&&Number.isFinite(saved.deadline)&&
+            Array.isArray(saved.points)&&saved.answers&&typeof saved.answers==="object"?saved:null;
+        } catch (_) { value=null; }
+        return value;
+      },
+      set(next) {
+        value=next;
+        try {
+          if(next) sessionStorage.setItem(key,JSON.stringify(next));
+          else sessionStorage.removeItem(key);
+        } catch (_) {}
+      }
+    };
   }
-  function rememberAttempt(value) {
-    attempt=value;
-    try {
-      if(value) sessionStorage.setItem(ATTEMPT_KEY,JSON.stringify(value));
-      else sessionStorage.removeItem(ATTEMPT_KEY);
-    } catch (_) {}
+  const {get:getAttempt,set:rememberAttempt}=attemptStore(ATTEMPT_KEY);
+  const examAttempts=new Map();
+  function examAttempt(id) {
+    if(!examAttempts.has(id)) examAttempts.set(id,attemptStore(EXAM_ATTEMPT_PREFIX+id));
+    return examAttempts.get(id);
+  }
+  function newAttempt(ids,minutes,points=[]) {
+    if(!ids.length||!Number.isInteger(minutes)||minutes<1||minutes>1440) return null;
+    return {ids,points,deadline:Date.now()+minutes*60000,index:0,answers:{},finished:null};
   }
   function startTimed(items,minutes) {
-    const ids=items.filter(isGradable).map(item=>item.id);
-    if(getAttempt()||!ids.length||!Number.isInteger(minutes)||minutes<1||minutes>1440) return false;
-    rememberAttempt({ids,points:[...new Set(items.map(topicKey))],deadline:Date.now()+minutes*60000,index:0,answers:{},finished:null});
+    const next=newAttempt(items.filter(isGradable).map(item=>item.id),minutes,[...new Set(items.map(topicKey))]);
+    if(getAttempt()||!next) return false;
+    rememberAttempt(next);
+    return true;
+  }
+  function startExamTimed(id,items,minutes) {
+    const store=examAttempt(id), next=newAttempt(items.map(progressKey),minutes);
+    if(store.get()||!next||!items.some(isGradable)) return false;
+    store.set(next);
+    return true;
+  }
+  function examAttemptState(id) {
+    const current=examAttempt(id).get();
+    return current?(current.finished||Date.now()>=current.deadline?"result":"pending"):null;
+  }
+  function mountExamTimed(root,id,items,onBack) {
+    const store=examAttempt(id), current=store.get();
+    if(!current) return false;
+    const back=()=>{store.set(null);onBack();};
+    if(items.length!==current.ids.length||items.some((item,i)=>progressKey(item)!==current.ids[i])) {
+      root.innerHTML='<div class="empty-state"><h3>A prova foi atualizada</h3><p class="muted">Esta tentativa usava outra versão das questões.</p><button type="button" class="btn btn-ghost">Voltar aos modos</button></div>';
+      root.querySelector("button").onclick=back;
+      return true;
+    }
+    mountTimed(root,items,current,back,{fullExam:true,persist:store.set,backLabel:"Voltar aos modos"});
     return true;
   }
   function mountModes(root,items,onStart) {
@@ -90,7 +128,7 @@ const AnestQuestions = (() => {
           state.points=new Set(pending.points);
           mountStudy(root,bank,filters,state);
           root.querySelector(".study-picker legend")?.focus();
-        },!!state.backToPoint);
+        },{backLabel:state.backToPoint?"Voltar ao ponto":"Voltar aos pontos"});
         return;
       }
       root.innerHTML='<div class="empty-state"><h2>Este simulado não está mais disponível</h2><p class="muted">O banco de questões mudou desde o início da tentativa.</p><button type="button" class="btn btn-ghost">Voltar aos pontos</button></div>';
@@ -192,27 +230,30 @@ const AnestQuestions = (() => {
       '<p class="muted">'+(item.source?esc(item.source)+' · ':'')+
       (item.hint?'Revisão educacional; não é gabarito oficial.':'Comentários educacionais, pendentes de revisão médica.')+'</p></div>';
   }
-  function mountTimed(root,items,session,back,backToPoint) {
+  function mountTimed(root,items,session,back,{fullExam=false,persist=rememberAttempt,backLabel}={}) {
     let ticker;
     session.index=Number.isInteger(session.index)?Math.max(0,Math.min(session.index,items.length-1)):0;
     const header=document.createElement("section"), view=document.createElement("div");
     header.className="material-card timed-header";
     root.replaceChildren(header,view);
+    const graded=items.filter(isGradable);
     const answerOf=item=>Object.hasOwn(session.answers,item.id)?session.answers[item.id]:null;
-    const answeredItems=()=>items.filter(item=>answerOf(item)!=null);
+    const answeredItems=()=>graded.filter(item=>answerOf(item)!=null);
     function finish(reason) {
       if(session.finished) return;
       session.finished=reason;
       session.index=0;
-      rememberAttempt(session);
+      persist(session);
       clearInterval(ticker);
-      const progress=loadProgress();
-      for(const item of answeredItems()) {
-        if(progress[item.id]==null) progress[item.id]=answerOf(item);
+      if(!fullExam) {
+        const progress=loadProgress();
+        for(const item of answeredItems()) {
+          if(progress[progressKey(item)]==null) progress[progressKey(item)]=answerOf(item);
+        }
+        saveProgress(progress);
+        if(typeof anestRenderHome==="function") anestRenderHome();
+        if(typeof anestRenderPoint==="function") anestRenderPoint();
       }
-      saveProgress(progress);
-      if(typeof anestRenderHome==="function") anestRenderHome();
-      if(typeof anestRenderPoint==="function") anestRenderPoint();
       draw();
       if(!root.closest(".hidden")) header.querySelector("h2")?.focus();
     }
@@ -226,44 +267,48 @@ const AnestQuestions = (() => {
       if(timer&&timer.textContent!==remaining) timer.textContent=remaining;
     }
     function draw() {
-      const item=items[session.index], done=!!session.finished, answered=answerOf(item);
+      const item=items[session.index], done=!!session.finished, answered=answerOf(item), flagged=!isGradable(item);
       const answeredList=answeredItems();
       if(done) {
         const correct=answeredList.filter(q=>answerOf(q)===q.answer).length;
         const wrong=answeredList.length-correct;
         header.innerHTML='<h2 tabindex="-1">Resultado do simulado</h2><p class="muted">'+(session.finished==="time"?"O tempo acabou. ":"")+
-          `${correct} ${correct===1?"acerto":"acertos"} · ${wrong} ${wrong===1?"erro":"erros"} · ${items.length-answeredList.length} em branco`+
-          '</p><button type="button" class="btn btn-ghost" data-timed-back>'+(backToPoint?"Voltar ao ponto":"Voltar aos pontos")+'</button>';
+          `${correct} ${correct===1?"acerto":"acertos"} · ${wrong} ${wrong===1?"erro":"erros"} · ${graded.length-answeredList.length} em branco`+
+          (items.length!==graded.length?` · ${items.length-graded.length} sem pontuação`:"")+
+          '</p><button type="button" class="btn btn-ghost" data-timed-back>'+esc(backLabel)+'</button>';
         header.querySelector("[data-timed-back]").onclick=back;
       } else {
-        header.innerHTML='<h2>Simulado por pontos</h2><div class="study-session"><p><strong data-timed-clock role="timer" aria-label="Tempo restante"></strong> restantes <span class="muted">· '+
-          answeredList.length+'/'+items.length+' respondidas</span></p><button type="button" class="btn btn-ghost" data-timed-finish>Finalizar e ver gabarito</button></div>';
+        header.innerHTML='<h2>'+(fullExam?"Modo simulado":"Simulado por pontos")+'</h2><div class="study-session"><p><strong data-timed-clock role="timer" aria-label="Tempo restante"></strong> restantes <span class="muted">· '+
+          answeredList.length+'/'+graded.length+' respondidas</span></p><button type="button" class="btn btn-ghost" data-timed-finish>Finalizar e ver gabarito</button></div>';
         header.querySelector("[data-timed-finish]").onclick=()=>finish(Date.now()>=session.deadline?"time":"manual");
       }
-      view.innerHTML='<article class="question-card"><p class="badge">Questão '+(session.index+1)+'/'+items.length+'</p><p class="muted">'+esc(item.theme||"")+'</p>'+
+      const position=(session.index+1)+'/'+items.length;
+      const badge=fullExam?`Questão ${item.number} · ${position}`:`Questão ${position}`;
+      view.innerHTML='<article class="question-card"><p class="badge">'+esc(badge)+'</p><p class="muted">'+esc(item.theme||"")+'</p>'+
+        (flagged?'<p class="muted">Questão sem pontuação.</p>':'')+
         '<h3 data-question-stem tabindex="-1" style="white-space:pre-wrap">'+esc(item.stem)+'</h3>'+(item.figures||[]).map(figure).join("")+
         '<div class="choice-list">'+item.choices.map((choice,i)=>{
           const chosen=answered===i;
-          const cls=done?(i===item.answer?' is-correct':chosen?' is-wrong':''):chosen?' is-selected':'';
-          return '<button type="button" class="choice'+cls+'" data-choice="'+i+'" '+(done?'disabled':'aria-pressed="'+chosen+'"')+
+          const cls=flagged?'':done?(i===item.answer?' is-correct':chosen?' is-wrong':''):chosen?' is-selected':'';
+          return '<button type="button" class="choice'+cls+'" data-choice="'+i+'" '+(done||flagged?'disabled':'aria-pressed="'+chosen+'"')+
             '><strong>'+letter(i)+'. </strong>'+esc(choice)+figure(item.choiceFigures?.[i])+'</button>';
         }).join("")+'</div>'+
-        (done?'<p class="muted">Sua resposta: '+(answered==null?"Em branco":letter(answered))+'</p>'+feedback(item):'')+
+        (done?(flagged?'':'<p class="muted">Sua resposta: '+(answered==null?"Em branco":letter(answered))+'</p>')+feedback(item):'')+
         '<div class="section-cta"><button type="button" data-prev class="btn btn-ghost" '+(session.index===0?'disabled':'')+
         '>Anterior</button><button type="button" data-next class="btn btn-primary" '+(session.index===items.length-1?'disabled':'')+'>Próxima</button></div></article>';
-      if(!done) view.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{
+      if(!done&&!flagged) view.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{
         if(Date.now()>=session.deadline) {finish("time");return;}
         const index=Number(btn.dataset.choice);
         if(answered===index) delete session.answers[item.id];
         else session.answers[item.id]=index;
-        rememberAttempt(session);
+        persist(session);
         draw();
         view.querySelector(`[data-choice="${index}"]`)?.focus({preventScroll:true});
       });
       function turn(step) {
         if(!done&&Date.now()>=session.deadline) {finish("time");return;}
         session.index+=step;
-        rememberAttempt(session);
+        persist(session);
         draw();
         view.querySelector("[data-question-stem]").focus();
       }
@@ -284,7 +329,6 @@ const AnestQuestions = (() => {
     let items, index=0;
     const progress=fullExam?loadProgress():(settings.trainingAnswers ||= {});
     const openedReview=new Set();
-    const progressKey=q=>q.progressId||q.id;
     const answerOf=q=>progress[progressKey(q)];
     const countAnswered=()=>items.filter(q=>isGradable(q)&&answerOf(q)!=null).length;
     const controls = document.createElement("div");
@@ -372,5 +416,5 @@ const AnestQuestions = (() => {
     const current=getAttempt();
     return current?(current.finished?"result":"pending"):null;
   }
-  return {mount,mountStudy,mountModes,startTimed,attemptState,loadProgress,isGradable};
+  return {mount,mountStudy,mountModes,startTimed,attemptState,startExamTimed,examAttemptState,mountExamTimed,loadProgress,isGradable};
 })();
