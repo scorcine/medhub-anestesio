@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/anestesio.css?v=selecionar-pontos">
+  <link rel="stylesheet" href="css/anestesio.css?v=modos-estudo">
 </head>
 <body class="app-body">
   <div class="page-bg" aria-hidden="true"></div>
@@ -153,6 +153,21 @@
           <div class="topic-list" id="home-topics"></div>
         </section>
 
+        <section data-panel-view="ponto" class="hidden">
+          <div class="point-head">
+            <button type="button" class="btn btn-ghost" id="point-back">Voltar aos pontos</button>
+            <h2 id="point-title" tabindex="-1"></h2>
+          </div>
+          <section class="point-section material-card" aria-labelledby="point-materials-label">
+            <h3 id="point-materials-label">Material de estudo</h3>
+            <div id="point-materials"></div>
+          </section>
+          <section class="point-section" aria-labelledby="point-questions-label">
+            <h3 id="point-questions-label">Fazer questões</h3>
+            <div id="point-modes"></div>
+          </section>
+        </section>
+
         <section data-panel-view="questoes" class="hidden">
           <div id="questions-acervo"></div>
           <div id="questions-root"></div>
@@ -193,10 +208,10 @@
 
   <script src="js/theme.js"></script>
   <script src="js/motion.js"></script>
-  <script src="js/questions.js?v=selecionar-pontos"></script>
+  <script src="js/questions.js?v=modos-estudo"></script>
   <script src="js/simulations.js?v=simulados-online"></script>
   <script src="js/exams.js?v=simulados-online"></script>
-  <script src="js/materials.js"></script>
-  <script src="js/app.js?v=selecionar-pontos"></script>
+  <script src="js/materials.js?v=modos-estudo"></script>
+  <script src="js/app.js?v=modos-estudo"></script>
 </body>
 </html>

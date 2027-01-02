@@ -353,6 +353,7 @@ const anestState = {
   examArea: "all",
   curriculum: null,
   study: {points:new Set(),active:false},
+  pointView: null,
   questions: { items: [] },
   materials: { items: [] },
   exams: { items: [] }
@@ -419,15 +420,15 @@ function anestOpenSidebar() {
   if (backdrop) backdrop.hidden = false;
 }
 
-function anestSetPanel(panel, point=null) {
+function anestSetPanel(panel, point=null, mode=null, backToPoint=null) {
   if(anestState.panel==="provas"&&panel!=="provas") AnestExams.exit();
   anestState.panel = panel;
   if (panel === "questoes") {
     anestState.topic = "all";
-    anestState.study = {points:new Set(point?[point]:[]),active:!!point};
+    anestState.study = {points:new Set(point?[point]:[]),active:!!point,mode,backToPoint};
   }
   document.querySelectorAll("[data-panel]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-panel") === panel);
+    btn.classList.toggle("active", btn.getAttribute("data-panel") === (panel==="ponto"?anestState.pointView?.back:panel));
   });
   document.querySelectorAll("[data-panel-view]").forEach((view) => {
     view.classList.toggle("hidden", view.getAttribute("data-panel-view") !== panel);
@@ -453,8 +454,59 @@ function anestSetArea(area, panel) {
 }
 
 function anestOpenFolder(topicId) {
-  anestState.topic = topicId || "all";
-  anestSetPanel("materiais");
+  if(topicId&&topicId!=="all") anestOpenPoint(topicId,"materiais");
+  else {
+    anestState.topic="all";
+    anestSetPanel("materiais");
+  }
+}
+
+function anestOpenPoint(id,back="hoje") {
+  const topic=anestVisibleTopics().find(item=>item.id===id);
+  if(!topic) return;
+  anestState.pointView={topic,back};
+  anestSetPanel("ponto");
+  document.getElementById("point-title").focus();
+}
+
+function anestRenderPoint() {
+  if(anestState.panel!=="ponto"||!anestState.pointView) return;
+  const {topic,back}=anestState.pointView;
+  document.getElementById("point-title").textContent=topic.point?`Ponto ${topic.point} · ${topic.title}`:topic.title;
+  const button=document.getElementById("point-back");
+  button.textContent=back==="materiais"?"Voltar aos materiais":"Voltar aos pontos";
+  button.onclick=()=>{
+    anestSetPanel(back);
+    if(back==="hoje") {
+      [...document.querySelectorAll("#home-topics [data-topic]")].find(btn=>btn.dataset.topic===topic.id)?.focus();
+    }
+  };
+  const filters={...anestFilters(),topic:topic.id};
+  AnestMaterials.mount(document.getElementById("point-materials"),anestState.materials,filters,[topic],anestOpenFolder,{inline:true});
+  const modes=document.getElementById("point-modes"), status=AnestQuestions.attemptState();
+  const returnToPoint=()=>anestOpenPoint(topic.id,back);
+  if(status) {
+    modes.innerHTML='<button type="button" class="btn btn-primary">'+(status==="result"?"Ver resultado do simulado":"Retomar simulado em andamento")+'</button>';
+    modes.querySelector("button").onclick=()=>anestSetPanel("questoes",null,null,returnToPoint);
+    return;
+  }
+  const items=(anestState.questions.items||[]).filter(item=>anestMatches(item,filters));
+  if(!items.length&&anestShowsMe1()&&AnestRemote.phase()!=="ready") {
+    modes.innerHTML='<p class="muted" role="status">'+(AnestRemote.phase()==="loading"?"Carregando questões…":"As questões não carregaram.")+'</p>';
+    if(AnestRemote.phase()!=="loading") {
+      const retry=document.createElement("button");
+      retry.className="btn btn-ghost";
+      retry.textContent="Abrir banco de questões";
+      retry.onclick=()=>anestSetPanel("questoes",topic.id);
+      modes.append(retry);
+    }
+    return;
+  }
+  AnestQuestions.mountModes(modes,items,(mode,minutes)=>{
+    if(mode==="timed"&&!AnestQuestions.startTimed(items,minutes)) return;
+    anestSetPanel("questoes",topic.id,mode,returnToPoint);
+    document.querySelector("#questions-root [data-question-stem]")?.focus();
+  });
 }
 
 function anestVisibleTopics() {
@@ -479,6 +531,7 @@ function anestRenderChrome() {
   const titles = {
     entrada: ["Entrada", "Escolha a sala e entre no estudo"],
     hoje: ["Painel de hoje", "Pontos da sala escolhida"],
+    ponto: ["Estudo do ponto", "Material e questões"],
     questoes: ["Questões", "Estudo por pontos"],
     provas: ["Provas na íntegra", "ME1, ME2, ME3, TEA e TSA"],
     materiais: ["Materiais", "Apoio da sala escolhida"],
@@ -571,23 +624,17 @@ function anestRenderHome() {
   const list = document.getElementById("home-topics");
   list.innerHTML = topics.map((topic) => {
     const count = counts.get(topic.id)||0;
-    return `<div class="topic-item topic-row">
-    <button type="button" class="topic-folder topic-main" data-topic="${topic.id}">
+    return `<button type="button" class="topic-item topic-folder" data-topic="${topic.id}">
       <div>
         <strong>${topic.point ? `Ponto ${topic.point} · ` : ""}${topic.title}</strong>
-        <div class="muted">${count ? `${count} ${count===1?"questão interativa":"questões interativas"} · Abrir materiais` : topic.detail || "Pastinha pronta para o material deste ponto."}</div>
+        <div class="muted">${count ? `${count} ${count===1?"questão disponível":"questões disponíveis"}` : "Consultar material e questões"}</div>
       </div>
-      <span class="badge">${topic.track}</span>
-    </button>
-    ${count ? `<button type="button" class="btn btn-ghost" data-study-topic="${topic.id}" aria-label="Responder questões do ${topic.point ? `Ponto ${topic.point}` : topic.track}">Responder questões</button>` : ""}
-    </div>`;
+      <span class="badge">${topic.track} <span aria-hidden="true">›</span></span>
+    </button>`;
   }).join("");
 
   list.querySelectorAll("[data-topic]").forEach((btn) => {
-    btn.addEventListener("click", () => anestOpenFolder(btn.getAttribute("data-topic")));
-  });
-  list.querySelectorAll("[data-study-topic]").forEach((btn)=>{
-    btn.addEventListener("click",()=>anestSetPanel("questoes",btn.dataset.studyTopic));
+    btn.addEventListener("click", () => anestOpenPoint(btn.dataset.topic));
   });
 }
 
@@ -616,6 +663,7 @@ function anestRender() {
   anestRenderChrome();
   anestRenderEntry();
   anestRenderHome();
+  anestRenderPoint();
   anestRenderTracks();
   anestRenderExamFilters();
   AnestRemote.place();

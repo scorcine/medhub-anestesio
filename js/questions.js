@@ -1,10 +1,14 @@
 const AnestQuestions = (() => {
   const KEY = "medhub-anestesio-progress-v1";
+  const ATTEMPT_KEY = "medhub-anestesio-simulado-pontos-v1";
+  let attempt;
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function loadProgress() {
-    try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (_) { return {}; }
+    try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { return {}; }
   }
-  function saveProgress(progress) { localStorage.setItem(KEY, JSON.stringify(progress)); }
+  function saveProgress(progress) {
+    try { localStorage.setItem(KEY,JSON.stringify(progress)); } catch (_) {}
+  }
   function matches(item, filters) {
     return (filters.year === "all" || item.year === filters.year) &&
       (filters.exam === "all" || item.exam === filters.exam || item.exam === "ambos") &&
@@ -16,6 +20,48 @@ const AnestQuestions = (() => {
   const hasKey = item => Number.isInteger(item.answer) && item.answer>=0 && item.answer<(item.choices||[]).length;
   const isGradable = item => item.enabled!==false && hasKey(item);
   const topicKey = item => item.topic||"";
+  function getAttempt() {
+    if(attempt!==undefined) return attempt;
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(ATTEMPT_KEY));
+      attempt=saved&&Array.isArray(saved.ids)&&saved.ids.length&&Number.isFinite(saved.deadline)&&
+        Array.isArray(saved.points)&&saved.answers&&typeof saved.answers==="object"?saved:null;
+    } catch (_) { attempt=null; }
+    return attempt;
+  }
+  function rememberAttempt(value) {
+    attempt=value;
+    try {
+      if(value) sessionStorage.setItem(ATTEMPT_KEY,JSON.stringify(value));
+      else sessionStorage.removeItem(ATTEMPT_KEY);
+    } catch (_) {}
+  }
+  function startTimed(items,minutes) {
+    const ids=items.filter(isGradable).map(item=>item.id);
+    if(getAttempt()||!ids.length||!Number.isInteger(minutes)||minutes<1||minutes>1440) return false;
+    rememberAttempt({ids,points:[...new Set(items.map(topicKey))],deadline:Date.now()+minutes*60000,index:0,answers:{},finished:null});
+    return true;
+  }
+  function mountModes(root,items,onStart) {
+    const graded=items.filter(isGradable).length;
+    if(!items.length) {
+      root.innerHTML='<p class="muted">Ainda não há questões publicadas para este ponto.</p>';
+      return;
+    }
+    root.innerHTML='<div class="study-modes-grid">'+
+      '<article class="material-card"><h3>Modo treino</h3><p class="muted">Sem cronômetro. Veja o gabarito comentado depois de cada resposta.</p><button type="button" class="btn btn-primary" data-start-training>Começar treino</button></article>'+
+      '<article class="material-card"><h3>Modo simulado</h3><p class="muted">Escolha a duração. O gabarito só aparece ao finalizar ou quando o tempo acabar.</p>'+
+      (graded?'<form data-timed-setup><label>Tempo em minutos <input name="minutes" type="number" inputmode="numeric" min="1" max="1440" step="1" value="30" required></label>'+
+        '<button type="submit" class="btn btn-primary">Começar simulado</button><span class="muted">'+graded+(graded===1?' questão pontuável':' questões pontuáveis')+'</span></form>':
+        '<p class="muted">Ainda não há questões pontuáveis para um simulado.</p>')+'</article></div>';
+    root.querySelector("[data-start-training]").onclick=()=>onStart("training");
+    const timed=root.querySelector("[data-timed-setup]");
+    if(timed) timed.onsubmit=e=>{
+      e.preventDefault();
+      const minutes=timed.elements.minutes.valueAsNumber;
+      if(Number.isInteger(minutes)&&minutes>=1&&minutes<=1440) onStart("timed",minutes);
+    };
+  }
   function studyPoints(items) {
     const groups=new Map();
     for(const item of items) {
@@ -32,6 +78,25 @@ const AnestQuestions = (() => {
     return [...groups.values()].sort((a,b)=>a.point-b.point||a.title.localeCompare(b.title,"pt-BR",{numeric:true}));
   }
   function mountStudy(root,bank,filters,state) {
+    const pending=getAttempt();
+    if(pending) {
+      const byId=new Map((bank.items||[]).map(item=>[item.id,item]));
+      const items=pending.ids.map(id=>byId.get(id)).filter(isGradableSafe);
+      if(items.length===pending.ids.length) {
+        mountTimed(root,items,pending,()=>{
+          rememberAttempt(null);
+          if(state.backToPoint) {state.backToPoint();return;}
+          state.active=false;
+          state.points=new Set(pending.points);
+          mountStudy(root,bank,filters,state);
+          root.querySelector(".study-picker legend")?.focus();
+        },!!state.backToPoint);
+        return;
+      }
+      root.innerHTML='<div class="empty-state"><h2>Este simulado não está mais disponível</h2><p class="muted">O banco de questões mudou desde o início da tentativa.</p><button type="button" class="btn btn-ghost">Voltar aos pontos</button></div>';
+      root.querySelector("button").onclick=()=>{rememberAttempt(null);state.active=false;mountStudy(root,bank,filters,state);};
+      return;
+    }
     const available=(bank.items||[]).filter(item=>matches(item,filters));
     const points=studyPoints(available);
     if(!points.length) {
@@ -45,15 +110,25 @@ const AnestQuestions = (() => {
       const label=chosen.length===1?chosen[0].title:`${chosen.length} pontos selecionados`;
       const header=document.createElement("div");
       header.className="study-session";
-      header.innerHTML='<p class="muted">'+esc(label)+'</p><button type="button" class="btn btn-ghost" data-study-edit>Alterar pontos</button>';
+      header.innerHTML='<p class="muted">'+(state.mode==="training"?"Modo treino · ":"")+esc(label)+
+        '</p><button type="button" class="btn btn-ghost" data-study-edit>'+(state.backToPoint?"Voltar ao ponto":"Alterar pontos")+'</button>';
       const quiz=document.createElement("div");
       root.replaceChildren(header,quiz);
       header.querySelector("[data-study-edit]").onclick=()=>{
+        if(state.backToPoint) {state.backToPoint();return;}
         state.active=false;
         mountStudy(root,bank,filters,state);
         root.querySelector(".study-picker legend")?.focus();
       };
-      mount(quiz,{items:available.filter(item=>state.points.has(topicKey(item)))},filters,{settings:state});
+      const selected=available.filter(item=>state.points.has(topicKey(item)));
+      if(state.mode==="training") mount(quiz,{items:selected},filters,{settings:state});
+      else mountModes(quiz,selected,(mode,minutes)=>{
+        if(mode==="timed"&&!startTimed(selected,minutes)) return;
+        if(mode==="training") state.trainingAnswers={};
+        state.mode=mode;
+        mountStudy(root,bank,filters,state);
+        root.querySelector("[data-question-stem]")?.focus();
+      });
       return;
     }
     state.active=false;
@@ -68,7 +143,7 @@ const AnestQuestions = (() => {
         return '<label class="study-option"><input type="checkbox" data-study-point value="'+i+'"><span><strong>'+
           esc(point.title)+'</strong><span class="muted">'+esc(detail)+'</span></span></label>';
       }).join("")+'</div></fieldset>'+
-      '<div class="study-session"><p class="muted" role="status" data-study-count></p><button type="submit" class="btn btn-primary" disabled>Iniciar estudo</button></div>';
+      '<div class="study-session"><p class="muted" role="status" data-study-count></p><button type="submit" class="btn btn-primary" disabled>Escolher modo</button></div>';
     root.replaceChildren(form);
     const options=[...form.querySelectorAll("[data-study-point]")];
     const all=form.querySelector("[data-study-all]"), start=form.querySelector("button");
@@ -91,13 +166,15 @@ const AnestQuestions = (() => {
       update();
       if(!state.points.size) return;
       state.active=true;
+      state.mode=null;
       state.year="all";
       state.review=false;
       mountStudy(root,bank,filters,state);
-      root.querySelector("[data-question-stem]")?.focus();
+      root.querySelector("[data-start-training]")?.focus();
     };
     update();
   }
+  const isGradableSafe=item=>!!item&&isGradable(item);
   function feedback(item) {
     const links=(item.references||[]).flatMap(ref=>{
       if(typeof ref?.url!=="string"||!/^https:\/\//i.test(ref.url)||typeof ref.title!=="string") return [];
@@ -115,6 +192,89 @@ const AnestQuestions = (() => {
       '<p class="muted">'+(item.source?esc(item.source)+' · ':'')+
       (item.hint?'Revisão educacional; não é gabarito oficial.':'Comentários educacionais, pendentes de revisão médica.')+'</p></div>';
   }
+  function mountTimed(root,items,session,back,backToPoint) {
+    let ticker;
+    session.index=Number.isInteger(session.index)?Math.max(0,Math.min(session.index,items.length-1)):0;
+    const header=document.createElement("section"), view=document.createElement("div");
+    header.className="material-card timed-header";
+    root.replaceChildren(header,view);
+    const answerOf=item=>Object.hasOwn(session.answers,item.id)?session.answers[item.id]:null;
+    const answeredItems=()=>items.filter(item=>answerOf(item)!=null);
+    function finish(reason) {
+      if(session.finished) return;
+      session.finished=reason;
+      session.index=0;
+      rememberAttempt(session);
+      clearInterval(ticker);
+      const progress=loadProgress();
+      for(const item of answeredItems()) {
+        if(progress[item.id]==null) progress[item.id]=answerOf(item);
+      }
+      saveProgress(progress);
+      if(typeof anestRenderHome==="function") anestRenderHome();
+      if(typeof anestRenderPoint==="function") anestRenderPoint();
+      draw();
+      if(!root.closest(".hidden")) header.querySelector("h2")?.focus();
+    }
+    function tick() {
+      if(!view.isConnected) {clearInterval(ticker);return;}
+      if(session.finished) {clearInterval(ticker);return;}
+      const seconds=Math.max(0,Math.ceil((session.deadline-Date.now())/1000));
+      if(!seconds) {finish("time");return;}
+      const remaining=`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+      const timer=header.querySelector("[data-timed-clock]");
+      if(timer&&timer.textContent!==remaining) timer.textContent=remaining;
+    }
+    function draw() {
+      const item=items[session.index], done=!!session.finished, answered=answerOf(item);
+      const answeredList=answeredItems();
+      if(done) {
+        const correct=answeredList.filter(q=>answerOf(q)===q.answer).length;
+        const wrong=answeredList.length-correct;
+        header.innerHTML='<h2 tabindex="-1">Resultado do simulado</h2><p class="muted">'+(session.finished==="time"?"O tempo acabou. ":"")+
+          `${correct} ${correct===1?"acerto":"acertos"} · ${wrong} ${wrong===1?"erro":"erros"} · ${items.length-answeredList.length} em branco`+
+          '</p><button type="button" class="btn btn-ghost" data-timed-back>'+(backToPoint?"Voltar ao ponto":"Voltar aos pontos")+'</button>';
+        header.querySelector("[data-timed-back]").onclick=back;
+      } else {
+        header.innerHTML='<h2>Simulado por pontos</h2><div class="study-session"><p><strong data-timed-clock role="timer" aria-label="Tempo restante"></strong> restantes <span class="muted">· '+
+          answeredList.length+'/'+items.length+' respondidas</span></p><button type="button" class="btn btn-ghost" data-timed-finish>Finalizar e ver gabarito</button></div>';
+        header.querySelector("[data-timed-finish]").onclick=()=>finish(Date.now()>=session.deadline?"time":"manual");
+      }
+      view.innerHTML='<article class="question-card"><p class="badge">Questão '+(session.index+1)+'/'+items.length+'</p><p class="muted">'+esc(item.theme||"")+'</p>'+
+        '<h3 data-question-stem tabindex="-1" style="white-space:pre-wrap">'+esc(item.stem)+'</h3>'+(item.figures||[]).map(figure).join("")+
+        '<div class="choice-list">'+item.choices.map((choice,i)=>{
+          const chosen=answered===i;
+          const cls=done?(i===item.answer?' is-correct':chosen?' is-wrong':''):chosen?' is-selected':'';
+          return '<button type="button" class="choice'+cls+'" data-choice="'+i+'" '+(done?'disabled':'aria-pressed="'+chosen+'"')+
+            '><strong>'+letter(i)+'. </strong>'+esc(choice)+figure(item.choiceFigures?.[i])+'</button>';
+        }).join("")+'</div>'+
+        (done?'<p class="muted">Sua resposta: '+(answered==null?"Em branco":letter(answered))+'</p>'+feedback(item):'')+
+        '<div class="section-cta"><button type="button" data-prev class="btn btn-ghost" '+(session.index===0?'disabled':'')+
+        '>Anterior</button><button type="button" data-next class="btn btn-primary" '+(session.index===items.length-1?'disabled':'')+'>Próxima</button></div></article>';
+      if(!done) view.querySelectorAll("[data-choice]").forEach(btn=>btn.onclick=()=>{
+        if(Date.now()>=session.deadline) {finish("time");return;}
+        const index=Number(btn.dataset.choice);
+        if(answered===index) delete session.answers[item.id];
+        else session.answers[item.id]=index;
+        rememberAttempt(session);
+        draw();
+        view.querySelector(`[data-choice="${index}"]`)?.focus({preventScroll:true});
+      });
+      function turn(step) {
+        if(!done&&Date.now()>=session.deadline) {finish("time");return;}
+        session.index+=step;
+        rememberAttempt(session);
+        draw();
+        view.querySelector("[data-question-stem]").focus();
+      }
+      view.querySelector("[data-prev]").onclick=()=>turn(-1);
+      view.querySelector("[data-next]").onclick=()=>turn(1);
+      if(!done) tick();
+    }
+    if(!session.finished&&Date.now()>=session.deadline) finish("time");
+    else draw();
+    if(!session.finished) ticker=setInterval(tick,250);
+  }
   function mount(root, bank, filters, {fullExam=false,settings={}}={}) {
     const available = (bank.items || []).filter(item => matches(item, filters));
     const years = [...new Set(available.map(q=>q.examYear).filter(Boolean))].sort((a,b)=>b-a);
@@ -122,7 +282,8 @@ const AnestQuestions = (() => {
     let selectedYear=showYear&&years.map(String).includes(settings.year)?settings.year:"all";
     let review=!!settings.review;
     let items, index=0;
-    const progress=loadProgress(), openedReview=new Set();
+    const progress=fullExam?loadProgress():(settings.trainingAnswers ||= {});
+    const openedReview=new Set();
     const countAnswered=()=>items.filter(q=>isGradable(q)&&progress[q.id]!=null).length;
     const controls = document.createElement("div");
     controls.className="quiz-tools";
@@ -183,7 +344,8 @@ const AnestQuestions = (() => {
         '<div class="section-cta"><button class="btn btn-ghost" data-prev '+(index===0?'disabled':'')+'>Anterior</button><button class="btn btn-primary" data-next '+(index===items.length-1?'disabled':'')+'>Próxima</button></div></article>';
       view.querySelectorAll("[data-choice]").forEach(btn=>btn.addEventListener("click",()=>{
         if (flagged || progress[item.id]!=null) return;
-        progress[item.id]=Number(btn.dataset.choice); saveProgress(progress);
+        progress[item.id]=Number(btn.dataset.choice);
+        saveProgress(fullExam?progress:{...loadProgress(),[item.id]:progress[item.id]});
         if(typeof anestRenderHome==="function") anestRenderHome();
         draw();
         view.querySelector("[data-feedback]").focus({preventScroll:true});
@@ -203,5 +365,9 @@ const AnestQuestions = (() => {
     filter();
     return {total:items.length,answered:countAnswered()};
   }
-  return {mount,mountStudy,loadProgress,isGradable};
+  function attemptState() {
+    const current=getAttempt();
+    return current?(current.finished?"result":"pending"):null;
+  }
+  return {mount,mountStudy,mountModes,startTimed,attemptState,loadProgress,isGradable};
 })();

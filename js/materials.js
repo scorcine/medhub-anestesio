@@ -11,11 +11,12 @@ const AnestMaterials = (() => {
   function fileCard(item) {
     return '<article class="material-card"><p class="badge">'+esc((item.exam==="tea"||item.exam==="tsa"?item.exam:item.year||"Geral").toUpperCase())+' · '+esc(item.kind||"Estudo")+'</p><h3>'+esc(item.title)+'</h3><p class="muted">'+esc(item.summary||"")+'</p>'+((item.remote||item.blob||item.handle)?'<button type="button" class="btn btn-primary" data-file="'+esc(item.id)+'">'+(item.kind==="PDF"?"Abrir PDF":"Baixar arquivo")+'</button>':'')+'</article>';
   }
-  function mount(root, bank, filters, topics, openFolder) {
+  function mount(root, bank, filters, topics, openFolder, {inline=false}={}) {
     const folders=(topics||[]).filter(t=>filters.topic==="all"||t.id===filters.topic);
     const items=(bank.items||[]).filter(i=>matches(i,filters));
     const selected=folders.find(t=>t.id===filters.topic);
-    root.innerHTML= selected ? '<div class="folder-head"><button type="button" class="btn btn-ghost" data-back-folders>Todas as pastinhas</button><h3>'+esc(selected.title)+'</h3></div>'+ (items.length?items.map(fileCard).join(""):'<div class="empty-state"><h3>Pastinha vazia</h3></div>') :
+    root.innerHTML=inline?(items.length?items.map(fileCard).join(""):'<p class="muted">Ainda não há material de estudo publicado para este ponto.</p>'):
+      selected ? '<div class="folder-head"><button type="button" class="btn btn-ghost" data-back-folders>Todas as pastinhas</button><h3>'+esc(selected.title)+'</h3></div>'+ (items.length?items.map(fileCard).join(""):'<div class="empty-state"><h3>Pastinha vazia</h3></div>') :
       '<div class="folder-grid">'+folders.map(t=>folderCard(t,items.filter(i=>i.topic===t.id).length)).join("")+'</div>'+(items.length?'<h3>Arquivos da seleção</h3>'+items.map(fileCard).join(""):'<div class="empty-state"><h3>Nenhum material disponível nesta área</h3></div>');
     root.querySelector("[data-back-folders]")?.addEventListener("click",()=>openFolder("all"));
     root.querySelectorAll("[data-topic]").forEach(btn=>btn.onclick=()=>openFolder(btn.dataset.topic));
