@@ -631,8 +631,12 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   background: var(--ghost-bg);
   padding: 0.8rem;
 }
-.study-option:has(input:checked) { border-color: var(--accent); }
+.study-option:has(input:checked),
+.study-quota.has-quantity { border-color: var(--accent); }
 .study-option .muted { display: block; margin-top: 0.15rem; }
+.study-quota { justify-content: space-between; align-items: center; }
+.study-quota > span { min-width: 0; overflow-wrap: anywhere; }
+.study-picker-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .study-session {
   display: flex;
   align-items: center;
@@ -660,7 +664,8 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
 .timed-header .study-session { margin-bottom: 0; }
 [data-timed-setup] { display: flex; flex-wrap: wrap; align-items: end; gap: 0.55rem; }
 [data-timed-setup] label { display: grid; gap: 0.25rem; }
-[data-timed-setup] input {
+[data-timed-setup] input,
+.study-quota input {
   width: 7rem;
   background: var(--ghost-bg);
   color: var(--ink);
@@ -669,6 +674,8 @@ html[data-theme="light"] .stage-top .tab[aria-selected="true"] {
   border-radius: var(--radius-sm);
   font: inherit;
 }
+.study-quota input { width: 5.5rem; min-width: 0; flex: none; }
+.study-quota input[aria-invalid="true"] { border-color: #d65060; }
 [data-timed-clock] { font-variant-numeric: tabular-nums; }
 
 .resume-choice h3 { margin: 0; }

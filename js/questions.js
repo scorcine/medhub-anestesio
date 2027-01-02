@@ -76,11 +76,12 @@ const AnestQuestions = (() => {
       '</div><div class="score-legend"><span>Acertos <b>'+ (total?percent.format(right)+'%':'—')+
       '</b></span><span>Erros <b>'+(total?percent.format(wrongPct)+'%':'—')+'</b></span></div></div>';
   }
-  function mountResumeChoice(root,description,onContinue,onRestart,onOther,otherLabel="Escolher outro modo") {
+  function mountResumeChoice(root,description,onContinue,onRestart,onOther,otherLabel="Escolher outro modo",
+    [continueLabel,restartLabel]=["Continuar respondendo","Iniciar novamente"]) {
     root.innerHTML='<section class="material-card resume-choice"><h3 tabindex="-1">Já existe progresso salvo</h3>'+
       '<p class="muted">'+esc(description)+'</p><div class="section-cta">'+
-      '<button type="button" class="btn btn-primary" data-study-continue>Continuar respondendo</button>'+
-      '<button type="button" class="btn btn-ghost" data-study-restart>Iniciar novamente</button>'+
+      '<button type="button" class="btn btn-primary" data-study-continue>'+esc(continueLabel)+'</button>'+
+      '<button type="button" class="btn btn-ghost" data-study-restart>'+esc(restartLabel)+'</button>'+
       (onOther?'<button type="button" class="btn btn-ghost" data-study-other>'+esc(otherLabel)+'</button>':'')+
       '</div></section>';
     root.querySelector("[data-study-continue]").onclick=onContinue;
@@ -122,9 +123,11 @@ const AnestQuestions = (() => {
     if(!ids.length||!Number.isInteger(minutes)||minutes<1||minutes>1440) return null;
     return {ids,points,deadline:Date.now()+minutes*60000,index:0,answers:{},finished:null};
   }
-  function startTimed(items,minutes) {
-    const next=newAttempt(items.filter(isGradable).map(item=>item.id),minutes,[...new Set(items.map(topicKey))]);
-    if(getAttempt()||!next) return false;
+  function startTimed(items,minutes,{personalized=false,replace=false}={}) {
+    const graded=items.filter(isGradable);
+    const next=newAttempt(graded.map(item=>item.id),minutes,[...new Set(items.map(topicKey))]);
+    if((getAttempt()&&!replace)||!next) return false;
+    if(personalized) next.personalized=true;
     rememberAttempt(next);
     return true;
   }
@@ -190,6 +193,91 @@ const AnestQuestions = (() => {
     }
     return [...groups.values()].sort((a,b)=>a.point-b.point||a.title.localeCompare(b.title,"pt-BR",{numeric:true}));
   }
+  const planKey = filters => `medhub-anestesio-selecao-v1:${filters.year}:${filters.exam}`;
+  function loadPlan(filters) {
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(planKey(filters)));
+      if(Array.isArray(saved?.quotas)&&Array.isArray(saved?.ids)&&
+        saved.quotas.every(pair=>Array.isArray(pair)&&pair.length===2&&typeof pair[0]==="string"&&Number.isInteger(pair[1])&&pair[1]>0)) return saved;
+    } catch (_) {}
+    return {quotas:[],ids:[]};
+  }
+  function savePlan(filters,plan) {
+    try { sessionStorage.setItem(planKey(filters),JSON.stringify(plan)); } catch (_) {}
+  }
+  function quotasFor(items) {
+    const counts=new Map();
+    for(const item of items) counts.set(topicKey(item),(counts.get(topicKey(item))||0)+1);
+    return counts;
+  }
+  function equalQuotas(left,right) {
+    return left.size===right.size&&[...left].every(([key,count])=>right.get(key)===count);
+  }
+  function resolveSelection(available,plan) {
+    const byId=new Map(available.filter(isGradable).map(item=>[item.id,item]));
+    const selected=[...new Set(plan.ids)].map(id=>byId.get(id)).filter(Boolean);
+    return selected.length>0&&selected.length===plan.ids.length&&equalQuotas(quotasFor(selected),new Map(plan.quotas))?selected:null;
+  }
+  function sample(items,count) {
+    const copy=items.slice();
+    for(let i=0;i<count;i++) {
+      const j=i+Math.floor(Math.random()*(copy.length-i));
+      [copy[i],copy[j]]=[copy[j],copy[i]];
+    }
+    return copy.slice(0,count);
+  }
+  function drawPlan(available,quotas) {
+    const pools=new Map([...quotas.keys()].map(key=>[key,[]]));
+    for(const item of available) if(isGradable(item)) pools.get(topicKey(item))?.push(item);
+    const selected=[...quotas].flatMap(([key,count])=>sample(pools.get(key),count));
+    return {quotas:[...quotas],ids:sample(selected,selected.length).map(item=>item.id)};
+  }
+  function mountCustomPicker(root,points,state,onBack,onSubmit) {
+    const form=document.createElement("form");
+    form.className="material-card study-picker study-custom";
+    form.innerHTML='<fieldset><legend tabindex="-1">Monte seu treino ou simulado</legend>'+
+      '<p class="muted">Escolha quantas questões sortear de cada tema. Deixe 0 para não incluir o tema.</p>'+
+      '<div class="study-options">'+points.map((point,i)=>
+        '<label class="study-option study-quota"><span><strong>'+esc(point.title)+'</strong><span class="muted">'+
+        point.practice+(point.practice===1?' questão disponível':' questões disponíveis')+'</span></span>'+
+        '<input type="number" inputmode="numeric" min="0" max="'+point.practice+'" step="1" value="0" data-study-quota="'+i+
+        '" aria-label="'+esc("Quantidade · "+point.title)+'"></label>').join("")+'</div></fieldset>'+
+      '<div class="study-session"><p class="muted" role="status" data-study-count></p><div class="study-picker-actions">'+
+      '<button type="button" class="btn btn-ghost" data-study-full>'+ (state.backToPoint?"Voltar ao ponto":"Estudar pontos completos")+'</button>'+
+      '<button type="submit" class="btn btn-primary" disabled>Escolher modo</button></div></div>';
+    root.replaceChildren(form);
+    const counts=new Map(state.customPlan.quotas);
+    const inputs=[...form.querySelectorAll("[data-study-quota]")];
+    const status=form.querySelector("[data-study-count]"), next=form.querySelector('[type="submit"]');
+    inputs.forEach((input,i)=>{
+      const count=counts.get(points[i].key);
+      if(Number.isInteger(count)&&count>=0) input.value=Math.min(count,points[i].practice);
+    });
+    const update=()=>{
+      const quotas=new Map();
+      let invalid=null, total=0;
+      inputs.forEach((input,i)=>{
+        const point=points[i], count=input.value===""?0:input.valueAsNumber;
+        const valid=input.validity.valid&&Number.isInteger(count)&&count>=0&&count<=point.practice;
+        input.setAttribute("aria-invalid",String(!valid));
+        if(!valid) invalid??=point;
+        else if(count>0) {quotas.set(point.key,count);total+=count;}
+        input.closest(".study-quota").classList.toggle("has-quantity",valid&&count>0);
+      });
+      next.disabled=!!invalid||!total;
+      status.textContent=invalid?`${invalid.label}: informe um número inteiro de 0 a ${invalid.practice}.`:
+        total?`${total} ${total===1?"questão":"questões"} em ${quotas.size} ${quotas.size===1?"tema":"temas"}`:"Nenhuma questão selecionada";
+      return invalid||!total?null:quotas;
+    };
+    form.oninput=update;
+    form.querySelector("[data-study-full]").onclick=onBack;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const quotas=update();
+      if(quotas) onSubmit(quotas);
+    };
+    update();
+  }
   function mountStudy(root,bank,filters,state) {
     const pending=getAttempt();
     if(pending&&state.mode!=="training"&&!state.skipTimed) {
@@ -203,7 +291,7 @@ const AnestQuestions = (() => {
           state.mode=null;
           if(state.backToPoint) {state.backToPoint();return;}
           state.active=false;
-          state.points=new Set(pending.points);
+          if(!state.custom) state.points=new Set(pending.points);
           mountStudy(root,bank,filters,state);
           root.querySelector(".study-picker legend")?.focus();
         };
@@ -214,6 +302,18 @@ const AnestQuestions = (() => {
         const restart=()=>{
           rememberAttempt(null);
           state.resumeTimed=false;
+          if(pending.personalized) {
+            const available=items.filter(item=>isGradable(item)&&matches(item,filters));
+            state.custom=true;
+            state.active=available.length===items.length;
+            state.mode=null;
+            state.customPlan={quotas:[...quotasFor(available)],ids:available.map(item=>item.id)};
+            if(state.active) savePlan(filters,state.customPlan);
+            mountStudy(root,bank,filters,state);
+            root.querySelector("[name=minutes], .study-picker legend")?.focus();
+            return;
+          }
+          state.custom=false;
           if(state.backToPoint&&pending.points.length===1&&state.points.has(pending.points[0])) {
             state.backToPoint();
             document.querySelector("#point-modes [name=minutes]")?.focus();
@@ -245,26 +345,55 @@ const AnestQuestions = (() => {
     }
     const valid=new Set(points.map(point=>point.key));
     state.points=new Set([...state.points].filter(key=>valid.has(key)));
-    if(state.active&&state.points.size) {
+    if(state.custom) state.customPlan??=loadPlan(filters);
+    const customSelection=state.custom&&state.active?resolveSelection(available,state.customPlan):null;
+    if(state.active&&(state.custom?customSelection:state.points.size)) {
       const chosen=points.filter(point=>state.points.has(point.key));
-      const label=chosen.length===1?chosen[0].title:`${chosen.length} pontos selecionados`;
+      const selected=customSelection||available.filter(item=>state.points.has(topicKey(item)));
+      const label=state.custom?`${selected.length} ${selected.length===1?"questão":"questões"} em ${state.customPlan.quotas.length} ${state.customPlan.quotas.length===1?"tema":"temas"}`:
+        chosen.length===1?chosen[0].title:`${chosen.length} pontos selecionados`;
       const header=document.createElement("div");
       header.className="study-session";
       header.innerHTML='<p class="muted">'+(state.mode==="training"?"Modo treino · ":"")+esc(label)+
-        '</p><button type="button" class="btn btn-ghost" data-study-edit>'+(state.backToPoint?"Voltar ao ponto":"Alterar pontos")+'</button>';
+        '</p><div class="study-picker-actions">'+(state.custom&&!state.mode?'<button type="button" class="btn btn-ghost" data-study-redraw>Sortear novamente</button>':'')+
+        '<button type="button" class="btn btn-ghost" data-study-edit>'+(state.custom?"Alterar quantidades":state.backToPoint?"Voltar ao ponto":"Alterar pontos")+'</button></div>';
       const quiz=document.createElement("div");
       root.replaceChildren(header,quiz);
       header.querySelector("[data-study-edit]").onclick=()=>{
-        if(state.backToPoint) {state.backToPoint();return;}
+        if(state.backToPoint&&!state.custom) {state.backToPoint();return;}
         state.active=false;
         mountStudy(root,bank,filters,state);
         root.querySelector(".study-picker legend")?.focus();
       };
-      const selected=available.filter(item=>state.points.has(topicKey(item)));
+      const redraw=header.querySelector("[data-study-redraw]");
+      if(redraw) redraw.onclick=()=>{
+        state.customPlan=drawPlan(available,new Map(state.customPlan.quotas));
+        savePlan(filters,state.customPlan);
+        mountStudy(root,bank,filters,state);
+        root.querySelector("[data-start-training]")?.focus();
+      };
       if(state.mode==="training") mount(quiz,{items:selected},filters,{settings:state});
       else mountModes(quiz,selected,(mode,minutes)=>{
-        state.resumeTimed=mode==="timed"&&startTimed(selected,minutes);
-        state.skipTimed=false;
+        if(mode==="timed") {
+          const launch=(replace=false)=>{
+            if(!startTimed(selected,minutes,{personalized:!!state.custom,replace})) return;
+            state.mode="timed";
+            state.skipTimed=false;
+            state.resumeTimed=true;
+            mountStudy(root,bank,filters,state);
+            root.querySelector("[data-question-stem]")?.focus();
+          };
+          if(getAttempt()) mountResumeChoice(quiz,"Já existe um simulado salvo. Você pode retomá-lo ou substituí-lo por esta nova seleção.",
+            ()=>{
+              state.skipTimed=false;
+              state.resumeTimed=true;
+              mountStudy(root,bank,filters,state);
+            },
+            ()=>launch(true),()=>{mountStudy(root,bank,filters,state);root.querySelector("[name=minutes]")?.focus();},
+            "Voltar aos modos",["Abrir simulado anterior","Substituir pelo novo simulado"]);
+          else launch();
+          return;
+        }
         state.trainingAnswers=null;
         state.trainingPosition=null;
         state.mode=mode;
@@ -274,9 +403,30 @@ const AnestQuestions = (() => {
       return;
     }
     state.active=false;
+    const canCustomize=points.some(point=>point.practice);
+    if(state.custom&&canCustomize) {
+      mountCustomPicker(root,points.filter(point=>point.practice),state,()=>{
+        if(state.backToPoint) {state.backToPoint();return;}
+        state.custom=false;
+        mountStudy(root,bank,filters,state);
+        root.querySelector("[data-study-custom]")?.focus();
+      },quotas=>{
+        if(!equalQuotas(quotas,new Map(state.customPlan.quotas))||!resolveSelection(available,state.customPlan)) {
+          state.customPlan=drawPlan(available,quotas);
+          savePlan(filters,state.customPlan);
+        }
+        state.active=true;
+        state.mode=null;
+        mountStudy(root,bank,filters,state);
+        root.querySelector("[data-start-training]")?.focus();
+      });
+      return;
+    }
+    state.custom=false;
     const form=document.createElement("form");
     form.className="material-card study-picker";
     form.innerHTML='<fieldset><legend tabindex="-1">Quais pontos você quer estudar?</legend><p class="muted">Escolha um ou mais pontos com questões publicadas.</p>'+
+      (canCustomize?'<p><button type="button" class="btn btn-ghost" data-study-custom>Montar treino ou simulado por quantidade</button></p>':'')+
       (points.length>1?'<label class="study-all"><input type="checkbox" data-study-all> Selecionar todos os pontos</label>':'')+
       '<div class="study-options">'+points.map((point,i)=>{
         const review=point.total-point.practice;
@@ -288,7 +438,13 @@ const AnestQuestions = (() => {
       '<div class="study-session"><p class="muted" role="status" data-study-count></p><button type="submit" class="btn btn-primary" disabled>Escolher modo</button></div>';
     root.replaceChildren(form);
     const options=[...form.querySelectorAll("[data-study-point]")];
-    const all=form.querySelector("[data-study-all]"), start=form.querySelector("button");
+    const all=form.querySelector("[data-study-all]"), start=form.querySelector('[type="submit"]');
+    const custom=form.querySelector("[data-study-custom]");
+    if(custom) custom.onclick=()=>{
+      state.custom=true;
+      mountStudy(root,bank,filters,state);
+      root.querySelector(".study-picker legend")?.focus();
+    };
     options.forEach((input,i)=>{input.checked=state.points.has(points[i].key);});
     function update() {
       const chosen=points.filter((_,i)=>options[i].checked);
@@ -450,7 +606,7 @@ const AnestQuestions = (() => {
     }
     const years = [...new Set(available.map(q=>q.examYear).filter(Boolean))].sort((a,b)=>b-a);
     const undated = available.some(q=>!q.examYear);
-    const showYear = !fullExam && years.length>0 && (years.length>1 || undated);
+    const showYear = !fullExam && !settings.custom && years.length>0 && (years.length>1 || undated);
     const yearOptions=[...years.map(y=>[String(y),y]),...(undated?[["undated","Sem ano informado"]]:[])];
     let selectedYear=showYear&&yearOptions.some(([value])=>value===settings.year)?settings.year:"all";
     let items, index=0;

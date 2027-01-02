@@ -459,12 +459,13 @@ function anestOpenSidebar() {
   if (backdrop) backdrop.hidden = false;
 }
 
-function anestSetPanel(panel, point=null, mode=null, backToPoint=null) {
+function anestSetPanel(panel, point=null, mode=null, backToPoint=null, custom=false) {
   if(anestState.panel==="provas"&&panel!=="provas") AnestExams.exit();
   anestState.panel = panel;
   if (panel === "questoes") {
     anestState.topic = "all";
-    anestState.study = {points:new Set(point?[point]:[]),active:!!point,mode,backToPoint,resumeTimed:mode==="timed"};
+    anestState.study = {points:new Set(point?[point]:[]),active:!!point&&!custom,mode,backToPoint,
+      custom,skipTimed:custom,resumeTimed:mode==="timed"};
   }
   document.querySelectorAll("[data-panel]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-panel") === (panel==="ponto"?anestState.pointView?.back:panel));
@@ -541,6 +542,17 @@ function anestRenderPoint() {
     anestSetPanel("questoes",topic.id,next,returnToPoint);
     document.querySelector("#questions-root [data-question-stem]")?.focus();
   });
+  if(items.some(AnestQuestions.isGradable)) {
+    const custom=document.createElement("button");
+    custom.type="button";
+    custom.className="btn btn-ghost point-resume";
+    custom.textContent="Montar treino ou simulado por quantidade";
+    custom.onclick=()=>{
+      anestSetPanel("questoes",topic.id,null,returnToPoint,true);
+      document.querySelector("#questions-root .study-picker legend")?.focus();
+    };
+    modes.append(custom);
+  }
   if(status) {
     const resume=document.createElement("button");
     resume.type="button";
