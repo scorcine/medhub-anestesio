@@ -26,8 +26,8 @@ module.exports = async function handler(req, res) {
   }
   const name=body.name;
   // Quiz e simulados do ME1 ficam abertos até a página de login ficar pronta.
-  const me1=name==='me1-questoes.zip'||name==='me1-simulados-v1.json'||
-    (typeof name==='string'&&/^me1-simulados-v1-\d{3}-\d{2}\.bin$/.test(name));
+  const me1=name==='me1-questoes.zip'||name==='me1-ponto-01-revisado-v2.zip'||
+    (typeof name==='string'&&/^me1-simulados-v[12](?:\.json|-\d{3}-\d{2}\.bin)$/.test(name));
   if (!me1) {
     const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='));
     if (!valid(cookie?.slice(COOKIE.length+1))) return res.status(401).json({error:'Acesso privado necessário'});

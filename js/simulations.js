@@ -76,13 +76,15 @@ const AnestSimulations = (() => {
         };
         const stemFigures=figures.filter(i=>i?.posicao==="enunciado").map(i=>findImage(i.arquivo,i.descricao)).filter(Boolean);
         const alternatives=choices.map(a=>{
-          const path=a.imagem||figures.find(i=>i?.posicao==="alternativa"&&i.alternativa_id===a.id)?.arquivo;
-          return path?findImage(path,"Figura da alternativa "+a.id):null;
+          const figure=figures.find(i=>i?.posicao==="alternativa"&&i.alternativa_id===a.id);
+          const path=a.imagem||figure?.arquivo;
+          return path?findImage(path,figure?.descricao||"Figura da alternativa "+a.id):null;
         });
         const key=JSON.stringify([area,origin.ano_prova,origin.identificacao_prova.trim()]);
         if(!groups.has(key)) groups.set(key,{id:"simulado:"+key,title:origin.identificacao_prova.trim(),area,year:origin.ano_prova,items:[]});
         groups.get(key).items.push({
           id:"simulado:"+q.id,year:area,number,theme:q.tema,stem:q.enunciado,choices:choices.map(a=>a.texto),
+          ...(q.versao_resposta===2?{progressId:"simulado-revisao-2:"+q.id}:{}),
           answer:choices.findIndex(a=>a.id===q.gabarito),enabled:q.habilitada_para_simulado,reviewNote:q.alerta_revisao,
           comment:q.comentario_geral,hint:q.como_pensar,choiceComments:choices.map(a=>a.comentario),stemFigures,alternatives,
           references:(Array.isArray(q.referencias_complementares)?q.referencias_complementares:[]).map(ref=>({title:ref?.titulo,url:ref?.url}))
@@ -135,15 +137,17 @@ const AnestSimulations = (() => {
     return response;
   }
   async function catalog() {
-    const response=await fetchAsset("me1-simulados-v1.json");
+    const revised=await fetchAsset("me1-simulados-v2.json"), version=revised?2:1;
+    const response=revised||await fetchAsset("me1-simulados-v1.json");
     if(!response) return [];
     const data=await response.json(), ids=new Set();
-    if(data?.version!==1||!Array.isArray(data.exams)) throw Error("Catálogo de simulados inválido.");
+    const partName=new RegExp(`^me1-simulados-v${version}-\\d{3}-\\d{2}\\.bin$`);
+    if(data?.version!==version||!Array.isArray(data.exams)) throw Error("Catálogo de simulados inválido.");
     for(const exam of data.exams) {
       if(exam?.area!=="me1"||!text(exam.id)||ids.has(exam.id)||!text(exam.title)||!Number.isInteger(exam.year)||
          !Number.isInteger(exam.questions)||exam.questions<1||!Number.isInteger(exam.gradable)||exam.gradable<0||
          exam.gradable>exam.questions||!Array.isArray(exam.parts)||!exam.parts.length||
-         exam.parts.some(p=>typeof p?.name!=="string"||!/^me1-simulados-v1-\d{3}-\d{2}\.bin$/.test(p.name)||
+         exam.parts.some(p=>typeof p?.name!=="string"||!partName.test(p.name)||
            !Number.isInteger(p.bytes)||p.bytes<1||p.bytes>4_000_000)||
          exam.parts.reduce((n,p)=>n+p.bytes,0)>MAX_ZIP) throw Error("Simulado inválido no catálogo.");
       ids.add(exam.id);

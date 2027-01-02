@@ -284,7 +284,9 @@ const AnestQuestions = (() => {
     let items, index=0;
     const progress=fullExam?loadProgress():(settings.trainingAnswers ||= {});
     const openedReview=new Set();
-    const countAnswered=()=>items.filter(q=>isGradable(q)&&progress[q.id]!=null).length;
+    const progressKey=q=>q.progressId||q.id;
+    const answerOf=q=>progress[progressKey(q)];
+    const countAnswered=()=>items.filter(q=>isGradable(q)&&answerOf(q)!=null).length;
     const controls = document.createElement("div");
     controls.className="quiz-tools";
     controls.innerHTML=(showYear?'<label>Ano da prova <select data-year><option value="all">Todos</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("")+'</select></label>':'')+
@@ -320,8 +322,8 @@ const AnestQuestions = (() => {
     function draw() {
       if(fullExam) {
         const graded=items.filter(isGradable);
-        const answered=graded.filter(q=>progress[q.id]!=null);
-        const correct=answered.filter(q=>progress[q.id]===q.answer).length;
+        const answered=graded.filter(q=>answerOf(q)!=null);
+        const correct=answered.filter(q=>answerOf(q)===q.answer).length;
         controls.querySelector("[data-exam-score]").textContent=`${answered.length}/${graded.length} respondidas · ${correct} ${correct===1?"acerto":"acertos"}`;
       }
       if (!items.length) {
@@ -329,7 +331,7 @@ const AnestQuestions = (() => {
           '<div class="empty-state"><h3>Ainda não há questões publicadas nesta sala</h3></div>';
         return;
       }
-      const item=items[index], flagged=!isGradable(item), answered=flagged?null:progress[item.id];
+      const item=items[index], flagged=!isGradable(item), answered=flagged?null:answerOf(item);
       const revealed=answered!=null || (flagged&&openedReview.has(item.id));
       const badge=fullExam?`Questão ${item.number} · ${index+1}/${items.length}`:
         `${item.year?.toUpperCase()||""} · ${item.label||item.examYear||"Geral"} · ${index+1}/${items.length}`;
@@ -343,9 +345,10 @@ const AnestQuestions = (() => {
         (revealed?feedback(item):flagged?'<div class="section-cta"><button class="btn btn-ghost" data-explain>Ver comentário</button></div>':'')+
         '<div class="section-cta"><button class="btn btn-ghost" data-prev '+(index===0?'disabled':'')+'>Anterior</button><button class="btn btn-primary" data-next '+(index===items.length-1?'disabled':'')+'>Próxima</button></div></article>';
       view.querySelectorAll("[data-choice]").forEach(btn=>btn.addEventListener("click",()=>{
-        if (flagged || progress[item.id]!=null) return;
-        progress[item.id]=Number(btn.dataset.choice);
-        saveProgress(fullExam?progress:{...loadProgress(),[item.id]:progress[item.id]});
+        if (flagged || answerOf(item)!=null) return;
+        const selected=Number(btn.dataset.choice);
+        progress[progressKey(item)]=selected;
+        saveProgress({...loadProgress(),[progressKey(item)]:selected});
         if(typeof anestRenderHome==="function") anestRenderHome();
         draw();
         view.querySelector("[data-feedback]").focus({preventScroll:true});

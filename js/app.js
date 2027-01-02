@@ -104,9 +104,16 @@ const AnestPrivate = (() => {
       const answer=q.gabarito==null?-1:q.alternativas.findIndex(a=>a.id===q.gabarito);
       if(!noKey&&answer<0) throw Error("Gabarito inválido: "+q.id);
       const p=Number(q.ponto), examYear=q.origem?.ano_prova;
+      const figures=q.imagens||[];
+      const references=Array.isArray(q.referencias)?q.referencias:Array.isArray(q.referencias_complementares)?
+        q.referencias_complementares.map(ref=>({title:ref?.titulo,url:ref?.url})):[];
       return {id:String(q.id),year:["tea","tsa"].includes(year)?"all":year,exam:["tea","tsa"].includes(year)?year:"residencia",topic:p>=1&&p<=54?"ponto-"+String(p).padStart(2,"0"):null,theme:q.tema,examYear,label:q.origem?.identificacao_prova,stem:q.enunciado,choices:q.alternativas.map(a=>a.texto),answer,
-        hint:q.como_pensar,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),references:Array.isArray(q.referencias)?q.referencias:[],
-        enabled:q.habilitada_para_simulado===true,figureRefs:(q.imagens||[]).filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>a.imagem?{path:a.imagem,description:"Figura da alternativa "+a.id}:null),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
+        hint:q.como_pensar,comment:q.comentario_geral,choiceComments:q.alternativas.map(a=>a.comentario),references,
+        enabled:q.habilitada_para_simulado===true,figureRefs:figures.filter(i=>i.posicao==="enunciado").map(i=>({path:i.arquivo,description:i.descricao})),choiceFigureRefs:q.alternativas.map(a=>{
+          const figure=figures.find(i=>i.posicao==="alternativa"&&i.alternativa_id===a.id);
+          const path=a.imagem||figure?.arquivo;
+          return path?{path,description:figure?.descricao||"Figura da alternativa "+a.id}:null;
+        }),source:[q.origem?.arquivo_pdf,q.origem?.pagina_pdf?"página "+q.origem.pagina_pdf:"",q.origem?.gabarito].filter(Boolean).join(" · ")};
     });
   }
   async function importFiles(files, report, me1=false){
@@ -208,7 +215,7 @@ const AnestPrivate = (() => {
   return {loadMaterials:()=>read("materials"),importFiles,linkFiles,openDocument,entries,convertQuestions};
 })();
 const AnestRemote = (() => {
-  let imageUrls=[], bank=null, card, status, retry, phase="loading";
+  let bank=null, card, status, retry, phase="loading";
   const loopback=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
   async function request(body) {
     const response=await fetch("/api/acervo",{method:"POST",cache:"no-store",credentials:"same-origin",
@@ -232,18 +239,17 @@ const AnestRemote = (() => {
     try { return await get(name); }
     catch (err) { if(err.status!==404) throw err; return null; }
   }
-  async function readQuestions(zip) {
+  async function readQuestions(zip,urls) {
     if(!zip)return [];
     const es=await AnestPrivate.entries(zip);
     const main=es.find(e=>/(^|\/)ME1\.json$/.test(e.name));
     if(!main)throw Error("Banco ME1 não encontrado");
     const qs=AnestPrivate.convertQuestions(JSON.parse(await(await main.blob()).text()));
-    imageUrls.forEach(URL.revokeObjectURL);imageUrls=[];
     const paths=new Set(qs.flatMap(q=>[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].map(i=>i.path)));
     const pics=new Map();
     for(const e of es)if(paths.has(e.name)){
       const b=await e.blob(),type=/\.png$/i.test(e.name)?"image/png":/\.webp$/i.test(e.name)?"image/webp":"image/jpeg";
-      const url=URL.createObjectURL(b.slice(0,b.size,type));imageUrls.push(url);pics.set(e.name,url);
+      const url=URL.createObjectURL(b.slice(0,b.size,type));urls.push(url);pics.set(e.name,url);
     }
     const pic=ref=>ref&&pics.has(ref.path)?{url:pics.get(ref.path),description:ref.description}:null;
     return qs.map(q=>({...q,enabled:q.enabled&&[...q.figureRefs,...q.choiceFigureRefs.filter(Boolean)].every(i=>pics.has(i.path)),figures:q.figureRefs.map(pic).filter(Boolean),choiceFigures:q.choiceFigureRefs.map(pic)}));
@@ -257,10 +263,18 @@ const AnestRemote = (() => {
         return file?JSON.parse(await file.text()):{};
       } catch (_) { return {}; }
     };
-    const [catalog,questions]=await Promise.all([
-      loadCatalog(),
-      optional("me1-questoes.zip").then(readQuestions)
+    const [catalog,legacy,revised]=await Promise.all([
+      loadCatalog(),optional("me1-questoes.zip"),optional("me1-ponto-01-revisado-v2.zip")
     ]);
+    const urls=[];
+    let questions;
+    try {
+      const base=await readQuestions(legacy,urls), additions=await readQuestions(revised,urls);
+      questions=[...new Map([...base,...additions].map(q=>[q.id,q])).values()];
+    } catch (err) {
+      urls.forEach(URL.revokeObjectURL);
+      throw err;
+    }
     bank={questions,materials:catalog.materials||[],exams:catalog.exams||[]};
     if(status)status.textContent=questions.length?"":"Ainda não há questões publicadas do ME1.";
     phase="ready";
